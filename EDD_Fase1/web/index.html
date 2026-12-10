@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PixelCanvas Pro</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <!-- ============ Inicio de sesión y registro (4.5.1) ============ -->
+  <section id="vista-acceso" class="vista">
+    <div class="tarjeta acceso">
+      <h1>PixelCanvas Pro</h1>
+      <div class="pestanas">
+        <button class="pestana activa" data-panel="panel-login">Iniciar sesión</button>
+        <button class="pestana" data-panel="panel-registro">Registrarse</button>
+      </div>
+
+      <form id="panel-login" class="panel activo">
+        <label>Correo <input name="correo" type="email" placeholder="correo@ejemplo.com" required></label>
+        <label>Contraseña <input name="contrasena" type="password" required></label>
+        <button type="submit" class="primario">Iniciar sesión</button>
+        <p class="mensaje" id="mensaje-login"></p>
+      </form>
+
+      <form id="panel-registro" class="panel">
+        <label>ID (opcional) <input name="idUsuario" type="number" min="1" placeholder="Automático"></label>
+        <label>Nombre <input name="nombre" required></label>
+        <label>Correo <input name="correo" type="email" required></label>
+        <label>Contraseña <input name="contrasena" type="password" required></label>
+        <button type="submit" class="primario">Registrarme</button>
+        <p class="mensaje" id="mensaje-registro"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ Panel del administrador (4.5.3) ============ -->
+  <section id="vista-admin" class="vista oculto">
+    <header class="barra">
+      <strong>PixelCanvas Pro · Administrador</strong>
+      <button class="salir">Cerrar sesión</button>
+    </header>
+    <div class="pestanas">
+      <button class="pestana activa" data-panel="admin-usuarios">Gestión de usuarios</button>
+      <button class="pestana" data-panel="admin-obras">Gestión de obras</button>
+      <button class="pestana" data-panel="admin-reportes">Reportes</button>
+      <button class="pestana" data-panel="admin-recorridos">Recorridos</button>
+    </div>
+
+    <div id="admin-usuarios" class="panel activo">
+      <div class="acciones">
+        <form id="form-buscar" class="en-linea">
+          <input name="idUsuario" type="number" min="1" placeholder="ID del usuario" required>
+          <button type="submit">Buscar</button>
+        </form>
+        <span class="espacio"></span>
+        <button id="btn-registrar-usuario">Registrar usuario</button>
+        <label class="boton">Carga masiva (JSON)<input id="archivo-usuarios" type="file" accept=".json" hidden></label>
+        <button id="btn-eliminar-usuario" class="peligro">Eliminar seleccionado</button>
+        <button class="grafico" data-reporte="bst">Generar Grafico</button>
+      </div>
+      <table id="tabla-usuarios" class="seleccionable">
+        <thead><tr><th>ID</th><th>Nombre</th><th>Correo</th><th>Obras</th><th>Semáforo</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div id="admin-obras" class="panel">
+      <div class="acciones">
+        <button id="btn-aceptar" class="exito">Aceptar</button>
+        <button id="btn-rechazar" class="peligro">Rechazar</button>
+        <button id="btn-ver-lienzo-admin">Ver lienzo</button>
+        <span class="espacio"></span>
+        <button class="grafico" data-reporte="avl">Generar Grafico (AVL)</button>
+      </div>
+      <table id="tabla-obras-admin" class="seleccionable">
+        <thead><tr><th>ID</th><th>Título</th><th>Artista</th><th>Estado</th><th>Píxeles</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div id="admin-reportes" class="panel">
+      <div class="lista-reportes">
+        <div><span>Árbol Binario de Búsqueda (usuarios + semáforo)</span><button class="grafico" data-reporte="bst">Generar Grafico</button></div>
+        <div><span>Árbol AVL (bitácora de obras evaluadas)</span><button class="grafico" data-reporte="avl">Generar Grafico</button></div>
+        <div><span>Lista de Listas (todas las carteras)</span><button class="grafico" data-reporte="lista">Generar Grafico</button></div>
+      </div>
+      <p class="nota">Los archivos .dot, .png y .svg se guardan en la carpeta <code>reportes/</code>.</p>
+    </div>
+
+    <div id="admin-recorridos" class="panel">
+      <label>Árbol
+        <select id="select-arbol">
+          <option value="bst">BST de usuarios</option>
+          <option value="avl">AVL de bitácora</option>
+        </select>
+      </label>
+      <h3>Preorden</h3><pre id="rec-preorden"></pre>
+      <h3>Inorden</h3><pre id="rec-inorden"></pre>
+      <h3>Postorden</h3><pre id="rec-postorden"></pre>
+    </div>
+  </section>
+
+  <!-- ============ Panel del artista (4.5.2) ============ -->
+  <section id="vista-artista" class="vista oculto">
+    <header class="barra">
+      <strong>PixelCanvas Pro · <span id="nombre-artista"></span></strong>
+      <span id="resumen-artista"></span>
+      <button class="salir">Cerrar sesión</button>
+    </header>
+
+    <div class="contenido">
+      <h2>Mi galería</h2>
+      <div class="acciones">
+        <label class="boton primario">Importar obra (JSON)<input id="archivo-obra" type="file" accept=".json" hidden></label>
+        <button id="btn-exportar">Exportar diseño (JSON)</button>
+        <button id="btn-eliminar-obra" class="peligro">Eliminar</button>
+      </div>
+      <table id="tabla-obras-artista" class="seleccionable">
+        <thead><tr><th>ID</th><th>Título</th><th>Estado</th><th>Píxeles</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="lista-reportes">
+        <div><span>Lienzo de la obra seleccionada (Matriz Dispersa)</span><button id="btn-grafico-lienzo">Generar Grafico</button></div>
+        <div><span>Mi cartera (Lista de Listas)</span><button class="grafico" data-reporte="cartera">Generar Grafico</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Visor de reportes y diálogos ============ -->
+  <dialog id="visor">
+    <header class="barra">
+      <strong id="visor-titulo"></strong>
+      <span class="espacio"></span>
+      <button id="visor-alejar">Alejar −</button>
+      <button id="visor-acercar">Acercar +</button>
+      <a id="visor-png" class="boton" download>Descargar PNG</a>
+      <button id="visor-cerrar">Cerrar</button>
+    </header>
+    <div class="visor-cuerpo"><img id="visor-imagen" alt="Reporte Graphviz"></div>
+  </dialog>
+
+  <dialog id="dialogo-form">
+    <form method="dialog" id="form-dialogo">
+      <h3 id="dialogo-titulo"></h3>
+      <div id="dialogo-campos"></div>
+      <p class="mensaje" id="dialogo-mensaje"></p>
+      <div class="acciones">
+        <span class="espacio"></span>
+        <button value="cancelar" formnovalidate>Cancelar</button>
+        <button value="aceptar" class="primario">Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="aviso" class="aviso oculto"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
