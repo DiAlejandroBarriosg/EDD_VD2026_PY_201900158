@@ -24,7 +24,7 @@
 12. [Interfaz web](#12-interfaz-web)
 13. [Pruebas](#13-pruebas)
 14. [Suposiciones y decisiones de diseño](#14-suposiciones-y-decisiones-de-diseño)
-15. [Pendientes y limitaciones conocidas](#15-pendientes-y-limitaciones-conocidas)
+15. [Limitaciones conocidas](#15-limitaciones-conocidas)
 
 ---
 
@@ -73,6 +73,19 @@ cmake --build build
 | `pixelcanvas_core` | Biblioteca estática | Estructuras, utilidades y `Sistema` (sin interfaz) |
 | `pruebas_estructuras` | Ejecutable de consola | `pruebas/main_pruebas.cpp` |
 | `PixelCanvasPro` | Servidor web | `src/main.cpp` y `src/web/ServidorWeb.cpp`; sirve la carpeta `web/` |
+
+**Windows sin CMake (MSYS2 UCRT64).** Con el `g++` de MSYS2 en el PATH
+(`C:\msys64\ucrt64\bin`) se puede compilar directamente desde PowerShell, en la carpeta
+`EDD_Fase1`:
+
+```powershell
+mkdir build -Force
+g++ -std=c++17 -Isrc -D_WIN32_WINNT=0x0A00 src/main.cpp src/Sistema.cpp src/estructuras/ArbolBST.cpp src/estructuras/ArbolAVL.cpp src/estructuras/ListaDeListas.cpp src/estructuras/MatrizDispersa.cpp src/utilidades/Graphviz.cpp src/utilidades/Json.cpp src/web/ServidorWeb.cpp -o build/PixelCanvasPro.exe -lws2_32
+.\build\PixelCanvasPro.exe
+```
+
+`-lws2_32` enlaza la biblioteca de sockets de Windows que necesita cpp-httplib, y
+`-D_WIN32_WINNT=0x0A00` indica que el programa es para Windows 10 o superior.
 
 Los programas deben ejecutarse **desde la carpeta `EDD_Fase1`** porque usan las rutas relativas
 `web/`, `datos/` y `reportes/`. En Windows con MinGW se necesita una versión reciente (MSYS2) por
@@ -514,7 +527,7 @@ Estas decisiones no están definidas en el enunciado.
 15. **El color se valida** con el formato `#RRGGBB`. Sin esa validación, un texto con comillas
     terminaba dentro del archivo DOT y alteraba el reporte.
 
-## 15. Pendientes y limitaciones conocidas
+## 15. Limitaciones conocidas
 
 - La sección 3.1 del enunciado pide una "aplicación de escritorio con GUI". La interfaz es web,
   pero toda la lógica, las estructuras y la generación de reportes están en C++, y el programa
