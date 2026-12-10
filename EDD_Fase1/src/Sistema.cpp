@@ -1,7 +1,6 @@
 #include "Sistema.h"
 #include "utilidades/Json.h"
 
-#include <algorithm>
 #include <fstream>
 #include <vector>
 
@@ -161,9 +160,18 @@ std::string Sistema::cargarLienzo(Obra* obra, const JsonValor& raiz) {
             c.enteroDe("id_capa"); // valida que exista
             capas.push_back(&c);
         }
-        std::stable_sort(capas.begin(), capas.end(), [](const JsonValor* a, const JsonValor* b) {
-            return a->enteroDe("id_capa") < b->enteroDe("id_capa");
-        });
+        // Ordenamiento por inserción según id_capa (de menor a mayor). Es estable:
+        // si dos capas tienen el mismo id, conservan el orden en que venían en el archivo.
+        for (size_t i = 1; i < capas.size(); i++) {
+            const JsonValor* capaActual = capas[i];
+            int idActual = capaActual->enteroDe("id_capa");
+            size_t j = i;
+            while (j > 0 && capas[j - 1]->enteroDe("id_capa") > idActual) {
+                capas[j] = capas[j - 1]; // Se corre una posición a la derecha
+                j--;
+            }
+            capas[j] = capaActual;
+        }
 
         // Se valida todo antes de pintar, para no dejar el lienzo a medias
         int totalPixeles = 0;
@@ -201,7 +209,8 @@ std::string Sistema::lienzoATexto(const Obra* obra) const {
     // Recorrido por las cabeceras de fila: solo se visitan los píxeles existentes
     for (const NodoCabecera* f = obra->lienzo->primeraFila(); f; f = f->siguiente) {
         for (const NodoPixel* p = f->acceso; p; p = p->derecha) {
-            out += primero ? "\n" : ",\n";
+            if (!primero) out += ","; // Coma entre píxeles, menos antes del primero
+            out += "\n";
             out += "      { \"fila\": " + std::to_string(p->fila) + ", \"columna\": " +
                    std::to_string(p->columna) + ", \"color\": \"" + p->color + "\" }";
             primero = false;
@@ -221,8 +230,9 @@ std::string Sistema::exportarLienzoJson(const Obra* obra, const std::string& rut
 
 std::string Sistema::eliminarObra(int idArtista, int idObra) {
     NodoArtista* cartera = lista.buscarArtista(idArtista);
-    Obra* obra = cartera ? cartera->buscarObra(idObra) : nullptr;
-    if (!obra) return "La obra no existe en su cartera.";
+    if (cartera == nullptr) return "La obra no existe en su cartera.";
+    Obra* obra = cartera->buscarObra(idObra);
+    if (obra == nullptr) return "La obra no existe en su cartera.";
     if (obra->estado != EstadoObra::Pendiente)
         return "Solo se pueden eliminar obras pendientes de revision.";
     cartera->eliminarObra(idObra);
@@ -232,7 +242,11 @@ std::string Sistema::eliminarObra(int idArtista, int idObra) {
 std::string Sistema::evaluarObra(int idObra, bool aprobar) {
     Obra* obra = lista.buscarObra(idObra);
     if (!obra) return "No existe la obra " + Obra::codigoObra(idObra) + ".";
-    obra->estado = aprobar ? EstadoObra::Aceptado : EstadoObra::Rechazado;
+    if (aprobar) {
+        obra->estado = EstadoObra::Aceptado;
+    } else {
+        obra->estado = EstadoObra::Rechazado;
+    }
     avl.insertar(obra->id, obra->titulo, aprobar);
     return "";
 }

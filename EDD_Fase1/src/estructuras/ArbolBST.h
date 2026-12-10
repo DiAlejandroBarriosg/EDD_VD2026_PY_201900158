@@ -1,7 +1,6 @@
 #ifndef ARBOL_BST_H
 #define ARBOL_BST_H
 
-#include <functional>
 #include <string>
 #include "../modelos/Usuario.h"
 
@@ -44,8 +43,8 @@ public:
     std::string inorden() const;
     std::string postorden() const;
 
-    /** Visita cada usuario en inorden (usado por la GUI para llenar tablas). */
-    void paraCadaInorden(const std::function<void(Usuario*)>& visitar) const;
+    /** Raíz del árbol (la usa el servidor para recorrerlo en inorden y llenar la tabla). */
+    NodoBST* obtenerRaiz() const { return raiz; }
 
     /** Reporte con semáforo: 0-2 amarillo, 3-5 azul, 6+ verde. */
     std::string generarDot() const;
@@ -64,7 +63,6 @@ private:
     static void preordenRec(NodoBST* n, std::string& s);
     static void inordenRec(NodoBST* n, std::string& s);
     static void postordenRec(NodoBST* n, std::string& s);
-    static void visitarRec(NodoBST* n, const std::function<void(Usuario*)>& visitar);
     static void dotRec(NodoBST* n, std::string& s);
 };
 

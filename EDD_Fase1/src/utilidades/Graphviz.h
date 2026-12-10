@@ -14,7 +14,7 @@ bool guardarDot(const std::string& contenido, const std::string& rutaDot);
 
 /**
  * Ejecuta el comando de Graphviz (dot o neato) para generar una imagen.
- * motor: "dot", "neato" o "neato -n2" (posiciones fijas). formato: "png", "svg", "pdf".
+ * motor: "dot" o "neato". formato: "png", "svg", "pdf".
  */
 bool renderizar(const std::string& rutaDot, const std::string& rutaSalida,
                 const std::string& motor = "dot",

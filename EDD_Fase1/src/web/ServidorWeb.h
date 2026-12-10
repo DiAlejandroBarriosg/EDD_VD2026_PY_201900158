@@ -34,6 +34,13 @@ private:
         int idUsuario; // 0 para el administrador
     };
 
+    /**
+     * httplib solo acepta funciones normales como rutas. Cada ruta es una
+     * función static de la clase, y llega a los datos del servidor por medio
+     * de este puntero (se asigna en iniciar()).
+     */
+    static ServidorWeb* activo;
+
     Sistema& sistema;
     std::mutex candado; // httplib atiende peticiones en varios hilos
     std::map<std::string, Sesion> sesiones;
@@ -49,6 +56,23 @@ private:
     Obra* obraPermitida(const Sesion& s, int idObra, httplib::Response& res);
 
     std::string nuevoToken();
+
+    // --- Rutas (una función por cada dirección de la API) ----------------
+    static void rutaLogin(const httplib::Request& req, httplib::Response& res);
+    static void rutaLogout(const httplib::Request& req, httplib::Response& res);
+    static void rutaRegistro(const httplib::Request& req, httplib::Response& res);
+    static void rutaListarUsuarios(const httplib::Request& req, httplib::Response& res);
+    static void rutaBuscarUsuario(const httplib::Request& req, httplib::Response& res);
+    static void rutaEliminarUsuario(const httplib::Request& req, httplib::Response& res);
+    static void rutaCargaMasiva(const httplib::Request& req, httplib::Response& res);
+    static void rutaListarObras(const httplib::Request& req, httplib::Response& res);
+    static void rutaImportarObra(const httplib::Request& req, httplib::Response& res);
+    static void rutaEliminarObra(const httplib::Request& req, httplib::Response& res);
+    static void rutaExportarObra(const httplib::Request& req, httplib::Response& res);
+    static void rutaEvaluarObra(const httplib::Request& req, httplib::Response& res);
+    static void rutaRecorridos(const httplib::Request& req, httplib::Response& res);
+    static void rutaReporte(const httplib::Request& req, httplib::Response& res);
+    static void rutaDescargarReporte(const httplib::Request& req, httplib::Response& res);
 };
 
 #endif

@@ -13,8 +13,12 @@
 static int fallos = 0;
 
 static void comprobar(bool condicion, const std::string& descripcion) {
-    std::cout << (condicion ? "  [OK]    " : "  [FALLO] ") << descripcion << "\n";
-    if (!condicion) fallos++;
+    if (condicion) {
+        std::cout << "  [OK]    " << descripcion << "\n";
+    } else {
+        std::cout << "  [FALLO] " << descripcion << "\n";
+        fallos++;
+    }
 }
 
 int main() {
@@ -118,8 +122,12 @@ int main() {
     comprobar(Graphviz::exportar(sistema.carteras().generarDotArtista(150), "reportes/cartera_150"),
               "reportes/cartera_150.png");
     comprobar(Graphviz::exportar(paisaje->lienzo->generarDot(paisaje->titulo), "reportes/matriz",
-                                 MatrizDispersa::MOTOR_REPORTE), "reportes/matriz.png");
+                                 "neato"), "reportes/matriz.png");
 
-    std::cout << "\n" << (fallos == 0 ? "Todas las pruebas pasaron." : "Hubo fallos.") << "\n";
-    return fallos == 0 ? 0 : 1;
+    if (fallos == 0) {
+        std::cout << "\nTodas las pruebas pasaron.\n";
+        return 0;
+    }
+    std::cout << "\nHubo fallos.\n";
+    return 1;
 }

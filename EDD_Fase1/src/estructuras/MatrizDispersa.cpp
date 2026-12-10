@@ -169,15 +169,12 @@ int MatrizDispersa::maxColumna() const {
 // ---------------------------------------------------------------------------
 
 namespace {
-const int ESPACIO = 40; // Separación entre celdas, en puntos (1 pulgada = 72 puntos)
+const double ESPACIO = 0.55; // Separación entre celdas (pulgadas)
 
-/**
- * Posición fija de la celda. Se renderiza con "neato -n2", que usa estas
- * posiciones tal cual y no calcula ningún acomodo: así un lienzo de 160x160
- * (25 600 celdas) se dibuja en segundos en lugar de casi un minuto.
- */
 std::string posicion(int x, int y) {
-    return "\"" + std::to_string(x * ESPACIO) + "," + std::to_string(-y * ESPACIO) + "\"";
+    std::ostringstream s;
+    s << "\"" << x * ESPACIO << "," << -y * ESPACIO << "!\"";
+    return s.str();
 }
 
 } // namespace
@@ -185,6 +182,7 @@ std::string posicion(int x, int y) {
 std::string MatrizDispersa::generarDot(const std::string& titulo) const {
     std::ostringstream dot;
     dot << "digraph Matriz {\n"
+        << "  layout=neato;\n"
         << "  label=\"" << Graphviz::escaparHtml(titulo) << " (" << totalPixeles
         << " pixeles)\"; labelloc=t; fontname=\"Helvetica\";\n"
         << "  node [shape=box, width=0.5, height=0.5, fixedsize=true, "
@@ -197,22 +195,26 @@ std::string MatrizDispersa::generarDot(const std::string& titulo) const {
 
     // Encabezados de columna (X) y fila (Y), incluyendo los que no tienen datos
     for (int c = 0; c <= mc; c++) {
-        bool existe = buscarCabecera(columnas, c) != nullptr;
+        std::string fondo = "#e3f2fd"; // cabecera sin píxeles (más clara)
+        if (buscarCabecera(columnas, c) != nullptr) fondo = "#90caf9";
         dot << "  col" << c << " [label=\"X" << c << "\", fillcolor=\""
-            << (existe ? "#90caf9" : "#e3f2fd") << "\", pos=" << posicion(c + 1, 0) << "];\n";
+            << fondo << "\", pos=" << posicion(c + 1, 0) << "];\n";
     }
     for (int f = 0; f <= mf; f++) {
-        bool existe = buscarCabecera(filas, f) != nullptr;
+        std::string fondo = "#e3f2fd";
+        if (buscarCabecera(filas, f) != nullptr) fondo = "#90caf9";
         dot << "  fil" << f << " [label=\"Y" << f << "\", fillcolor=\""
-            << (existe ? "#90caf9" : "#e3f2fd") << "\", pos=" << posicion(0, f + 1) << "];\n";
+            << fondo << "\", pos=" << posicion(0, f + 1) << "];\n";
     }
 
     // Celdas: coloreadas si existe el píxel, blancas si están vacías
     for (int f = 0; f <= mf; f++) {
         for (int c = 0; c <= mc; c++) {
             NodoPixel* p = obtener(f, c);
+            std::string color = "#ffffff"; // celda vacía en blanco
+            if (p != nullptr) color = p->color;
             dot << "  c" << f << "_" << c << " [label=\"\", fillcolor=\""
-                << (p ? p->color : "#ffffff") << "\", pos=" << posicion(c + 1, f + 1) << "];\n";
+                << color << "\", pos=" << posicion(c + 1, f + 1) << "];\n";
         }
     }
     dot << "}\n";

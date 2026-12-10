@@ -14,12 +14,18 @@ void ArbolAVL::liberar(NodoAVL* n) {
 }
 
 int ArbolAVL::factorEquilibrio(const NodoAVL* n) {
-    return n ? altura(n->derecho) - altura(n->izquierdo) : 0;
+    if (n == nullptr) return 0;
+    return altura(n->derecho) - altura(n->izquierdo);
 }
 
 void ArbolAVL::actualizarAltura(NodoAVL* n) {
-    int hi = altura(n->izquierdo), hd = altura(n->derecho);
-    n->altura = 1 + (hi > hd ? hi : hd);
+    int alturaIzquierda = altura(n->izquierdo);
+    int alturaDerecha = altura(n->derecho);
+    if (alturaIzquierda > alturaDerecha) {
+        n->altura = 1 + alturaIzquierda;
+    } else {
+        n->altura = 1 + alturaDerecha;
+    }
 }
 
 /*
@@ -93,7 +99,11 @@ NodoAVL* ArbolAVL::buscar(int idObra) const {
     NodoAVL* n = raiz;
     while (n) {
         if (idObra == n->idObra) return n;
-        n = idObra < n->idObra ? n->izquierdo : n->derecho;
+        if (idObra < n->idObra) {
+            n = n->izquierdo;
+        } else {
+            n = n->derecho;
+        }
     }
     return nullptr;
 }
@@ -139,8 +149,12 @@ std::string ArbolAVL::postorden() const { std::string s; postordenRec(raiz, s); 
 void ArbolAVL::dotRec(NodoAVL* n, std::string& s) {
     if (!n) return;
     std::string id = "N" + std::to_string(n->idObra);
-    std::string fondo = n->aprobada ? "#c8e6c9" : "#ffcdd2";
-    std::string estado = n->aprobada ? "Aceptado" : "Rechazado";
+    std::string fondo = "#ffcdd2"; // rojo: rechazada
+    std::string estado = "Rechazado";
+    if (n->aprobada) {
+        fondo = "#c8e6c9"; // verde: aprobada
+        estado = "Aceptado";
+    }
 
     s += "  " + id + " [label=<<table border=\"0\" cellborder=\"1\" cellspacing=\"0\" "
          "cellpadding=\"4\" bgcolor=\"" + fondo + "\">"

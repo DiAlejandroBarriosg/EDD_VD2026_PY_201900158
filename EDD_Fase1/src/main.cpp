@@ -14,7 +14,8 @@
 #include "web/ServidorWeb.h"
 
 int main(int argc, char* argv[]) {
-    int puerto = argc > 1 ? std::atoi(argv[1]) : 8080;
+    int puerto = 8080;
+    if (argc > 1) puerto = std::atoi(argv[1]); // Puerto opcional: PixelCanvasPro 8081
     std::filesystem::create_directories("reportes");
 
     Sistema sistema; // Única instancia: vive mientras el programa esté abierto

@@ -54,7 +54,10 @@ private:
     NodoAVL* raiz;
     int total;
 
-    static int altura(const NodoAVL* n) { return n ? n->altura : 0; }
+    static int altura(const NodoAVL* n) {
+        if (n == nullptr) return 0;
+        return n->altura;
+    }
     static void actualizarAltura(NodoAVL* n);
     static NodoAVL* rotarDerecha(NodoAVL* y);
     static NodoAVL* rotarIzquierda(NodoAVL* x);

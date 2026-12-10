@@ -22,8 +22,8 @@ por ejemplo `jens.pablo@example.com` / `jen500`.
 | Archivo | Contenido | Resultado esperado |
 |---|---|---|
 | `ArchivoCapas_1.json` | Archivo de prueba del estudiante: corazón de 1 capa, 48 entradas; (2,2), (2,3) y (3,2) se repiten en `#FF9999` | 45 píxeles; las celdas repetidas quedan en `#FF9999` (gana la última) |
-| `ArchivoCapas_2.json` | Archivo de prueba del curso: 160×160, 1 capa, 16 290 píxeles, 5 colores | Carga sin errores; el reporte tarda unos 4 s |
-| `ArchivoCapas_3.json` | Archivo de prueba del curso: 160×160, 1 capa, 25 600 píxeles (lienzo lleno), 48 colores | Carga sin errores; el reporte tarda unos 4 s |
+| `ArchivoCapas_2.json` | Archivo de prueba del curso: 160×160, 1 capa, 16 290 píxeles, 5 colores | Carga sin errores; el reporte tarda cerca de un minuto (más de 25 000 celdas) |
+| `ArchivoCapas_3.json` | Archivo de prueba del curso: 160×160, 1 capa, 25 600 píxeles (lienzo lleno), 48 colores | Carga sin errores; el reporte tarda cerca de un minuto (más de 25 000 celdas) |
 | `lienzo_minimo.json` | Exactamente el ejemplo del enunciado: 1 capa, 1 píxel en (0,2) | Carga sin errores |
 | `lienzo_carita.json` | Carita 16x16 en 3 capas: relleno, borde, ojos y boca (180 + 40 + 20 píxeles) | Carga sin errores; el borde y los ojos tapan el relleno |
 | `lienzo_capas_superpuestas.json` | Capas en desorden (3, 1, 2) sobre la misma zona | (0,0) rojo, (1,1) verde, (2,2) azul |

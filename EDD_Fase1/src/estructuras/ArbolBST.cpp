@@ -2,7 +2,10 @@
 #include "ListaDeListas.h"
 #include "../utilidades/Graphviz.h"
 
-int Usuario::cantidadObras() const { return cartera ? cartera->cantidadObras : 0; }
+int Usuario::cantidadObras() const {
+    if (cartera == nullptr) return 0;
+    return cartera->cantidadObras;
+}
 
 ArbolBST::ArbolBST() : raiz(nullptr), total(0) {}
 
@@ -18,22 +21,46 @@ void ArbolBST::liberar(NodoBST* nodo) {
 
 bool ArbolBST::insertar(Usuario* usuario) {
     if (!usuario) return false;
-    NodoBST** actual = &raiz; // Puntero al enlace donde irá el nuevo nodo
-    while (*actual) {
-        if (usuario->id == (*actual)->usuario->id) return false;
-        actual = usuario->id < (*actual)->usuario->id ? &(*actual)->izquierdo
-                                                     : &(*actual)->derecho;
+
+    // Árbol vacío: el nuevo nodo es la raíz
+    if (raiz == nullptr) {
+        raiz = new NodoBST(usuario);
+        total++;
+        return true;
     }
-    *actual = new NodoBST(usuario);
-    total++;
-    return true;
+
+    // Se baja por el árbol hasta encontrar un hijo libre
+    NodoBST* actual = raiz;
+    while (true) {
+        if (usuario->id == actual->usuario->id) return false; // ID repetido
+
+        if (usuario->id < actual->usuario->id) {
+            if (actual->izquierdo == nullptr) {
+                actual->izquierdo = new NodoBST(usuario);
+                total++;
+                return true;
+            }
+            actual = actual->izquierdo;
+        } else {
+            if (actual->derecho == nullptr) {
+                actual->derecho = new NodoBST(usuario);
+                total++;
+                return true;
+            }
+            actual = actual->derecho;
+        }
+    }
 }
 
 Usuario* ArbolBST::buscar(int id) const {
     NodoBST* actual = raiz;
     while (actual) {
         if (id == actual->usuario->id) return actual->usuario;
-        actual = id < actual->usuario->id ? actual->izquierdo : actual->derecho;
+        if (id < actual->usuario->id) {
+            actual = actual->izquierdo;
+        } else {
+            actual = actual->derecho;
+        }
     }
     return nullptr;
 }
@@ -59,7 +86,10 @@ NodoBST* ArbolBST::eliminarRec(NodoBST* nodo, int id, bool& eliminado) {
         eliminado = true;
         // Caso 1 y 2: cero o un hijo
         if (!nodo->izquierdo || !nodo->derecho) {
-            NodoBST* hijo = nodo->izquierdo ? nodo->izquierdo : nodo->derecho;
+            NodoBST* hijo = nodo->izquierdo;
+            if (hijo == nullptr) {
+                hijo = nodo->derecho;
+            }
             delete nodo->usuario;
             delete nodo;
             return hijo;
@@ -110,17 +140,6 @@ void ArbolBST::postordenRec(NodoBST* n, std::string& s) {
     postordenRec(n->izquierdo, s);
     postordenRec(n->derecho, s);
     agregar(s, n->usuario);
-}
-
-void ArbolBST::visitarRec(NodoBST* n, const std::function<void(Usuario*)>& visitar) {
-    if (!n) return;
-    visitarRec(n->izquierdo, visitar);
-    visitar(n->usuario);
-    visitarRec(n->derecho, visitar);
-}
-
-void ArbolBST::paraCadaInorden(const std::function<void(Usuario*)>& visitar) const {
-    visitarRec(raiz, visitar);
 }
 
 std::string ArbolBST::preorden() const { std::string s; preordenRec(raiz, s); return s; }

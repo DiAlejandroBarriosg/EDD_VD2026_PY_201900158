@@ -73,12 +73,9 @@ public:
     /**
      * Genera el DOT del reporte. Dibuja la cuadrícula completa
      * (0..maxFila x 0..maxColumna) con encabezados, celdas coloreadas y
-     * celdas vacías en blanco, como pide el enunciado. Usar MOTOR_REPORTE.
+     * celdas vacías en blanco, como pide el enunciado. Usar motor "neato".
      */
     std::string generarDot(const std::string& titulo = "Lienzo") const;
-
-    /** Motor de Graphviz para generarDot(): neato con las posiciones fijas ya calculadas. */
-    static constexpr const char* MOTOR_REPORTE = "neato -n2";
 
 private:
     NodoCabecera* filas;    // Lista de cabeceras de fila, ordenada

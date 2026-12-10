@@ -241,10 +241,7 @@ Archivos: `src/estructuras/MatrizDispersa.h/.cpp`.
 
 *F = filas con píxeles, C = columnas con píxeles, p = píxeles.*
 
-Reporte (`neato -n2`, constante `MatrizDispersa::MOTOR_REPORTE`): cada celda lleva su posición ya
-calculada en puntos, y la opción `-n2` hace que Graphviz la use tal cual sin calcular un acomodo.
-Así un lienzo de 160×160 (25 600 celdas) se dibuja en unos 4 segundos; con el acomodo normal de
-`neato` tardaba casi un minuto. `generarDot()` dibuja la cuadrícula completa de
+Reporte (motor `neato` con posiciones fijas): `generarDot()` dibuja la cuadrícula completa de
 `0..maxFila × 0..maxColumna` con encabezados X/Y. Las celdas vacías se dibujan en blanco, como
 pide la sección 4.4 del enunciado.
 
@@ -333,7 +330,9 @@ demostrar el manejo de errores (se insertan 7 de 9 registros).
 ]
 ```
 
-- Las capas se aplican en orden ascendente de `id_capa`; la de mayor ID queda encima.
+- Las capas se aplican en orden ascendente de `id_capa`; la de mayor ID queda encima. Se ordenan
+  con un ordenamiento por inserción escrito a mano (estable: capas con el mismo `id_capa`
+  conservan el orden del archivo).
 - Se rechazan coordenadas negativas, coordenadas mayores o iguales a 300 (`Sistema::MAX_COORDENADA`),
   colores que no tengan el formato `#RRGGBB`, capas sin arreglo `pixeles` y lienzos sin píxeles.
 - Todo el archivo se valida antes de pintar: si hay un error, la obra no entra a la cartera.
@@ -361,7 +360,7 @@ mensaje de error y el `.dot` queda guardado.
 | AVL | `ArbolAVL::generarDot` | dot | `reportes/avl.png` |
 | Lista de Listas (todas) | `ListaDeListas::generarDot` | dot | `reportes/lista_de_listas.png` |
 | Cartera del artista (su panel) | `ListaDeListas::generarDotArtista` | dot | `reportes/cartera_<idArtista>.png` |
-| Lienzo (cuadrícula) | `MatrizDispersa::generarDot` | neato -n2 | `reportes/matriz_<idObra>.png` |
+| Lienzo (cuadrícula) | `MatrizDispersa::generarDot` | neato | `reportes/matriz_<idObra>.png` |
 
 ## 12. Interfaz web
 
@@ -370,12 +369,18 @@ mensaje de error y el `.dot` queda guardado.
 `ServidorWeb` registra las rutas de la API sobre `httplib::Server`, sirve la carpeta `web/` como
 archivos estáticos y escucha solo en `127.0.0.1` (no se expone a la red).
 
+- **Rutas.** Cada dirección de la API es una función `static` de la clase (`rutaLogin`,
+  `rutaRegistro`, `rutaReporte`, etc.), porque httplib solo acepta funciones normales. Esas
+  funciones llegan al `Sistema` por medio del puntero `ServidorWeb::activo`, que se asigna al
+  iniciar el servidor. `registrarRutas` asocia cada dirección con su función.
+
 - **Sesiones.** Al iniciar sesión se genera un token aleatorio que el navegador envía en el
   encabezado `X-Token`. El servidor guarda `token → {rol, idUsuario}`. Cada ruta valida el rol:
   las de administrador responden 403 a un artista, y un artista solo puede ver o modificar sus
   propias obras. Si el administrador elimina a un artista, su sesión deja de valer.
-- **Concurrencia.** httplib atiende peticiones en varios hilos; cada manejador toma un
-  `std::mutex` antes de tocar el `Sistema`, porque las estructuras no son seguras entre hilos.
+- **Concurrencia.** httplib atiende peticiones en varios hilos; cada ruta empieza con
+  `std::lock_guard<std::mutex> lock(activo->candado);` antes de tocar el `Sistema`, porque las
+  estructuras no son seguras entre hilos. El candado se libera solo al terminar la función.
 - Las respuestas son JSON (`{"ok": true, ...}` o `{"ok": false, "error": "..."}`), escritas a
   mano con una función que escapa el texto.
 
@@ -494,7 +499,8 @@ Estas decisiones no están definidas en el enunciado.
 8. **Fila = Y, Columna = X**, con coordenadas desde 0. No se aceptan coordenadas negativas ni
    mayores o iguales a 300: el reporte dibuja también las celdas vacías, así que un píxel en
    (2000, 2000) serían 4 millones de nodos y congelaría la aplicación. Los archivos de prueba del
-   curso son de 160×160 y caben con holgura.
+   curso son de 160×160 y caben con holgura; su reporte tarda cerca de un minuto en generarse,
+   porque son más de 25 000 nodos.
 9. **Celdas repetidas.** Si una celda aparece varias veces, gana la capa de mayor `id_capa`; dentro
    de la misma capa gana la última aparición en el archivo (`insertar` sobrescribe el color).
 10. **Exportar diseño** genera un JSON con una sola capa (`id_capa: 1`) con el resultado ya

@@ -14,6 +14,8 @@
 using httplib::Request;
 using httplib::Response;
 
+ServidorWeb* ServidorWeb::activo = nullptr;
+
 // ---------------------------------------------------------------------------
 // Ayudas para escribir respuestas JSON
 // ---------------------------------------------------------------------------
@@ -53,13 +55,18 @@ void responderError(Response& res, const std::string& mensaje, int estado = 400)
 }
 
 void responderOk(Response& res, const std::string& extra = "") {
-    responderJson(res, "{\"ok\":true" + (extra.empty() ? "" : "," + extra) + "}");
+    std::string cuerpo = "{\"ok\":true";
+    if (!extra.empty()) cuerpo += "," + extra;
+    cuerpo += "}";
+    responderJson(res, cuerpo);
 }
 
 /** Parsea el cuerpo como objeto JSON; responde 400 si no lo es. */
 bool leerCuerpo(const Request& req, Response& res, JsonValor& cuerpo) {
     try {
-        cuerpo = Json::parsear(req.body.empty() ? "{}" : req.body);
+        std::string texto = req.body;
+        if (texto.empty()) texto = "{}";
+        cuerpo = Json::parsear(texto);
         if (!cuerpo.esObjeto()) throw std::runtime_error("Se esperaba un objeto JSON");
         return true;
     } catch (const std::exception& e) {
@@ -68,9 +75,20 @@ bool leerCuerpo(const Request& req, Response& res, JsonValor& cuerpo) {
     }
 }
 
+/** Devuelve el texto de un campo del cuerpo, o "" si no viene. */
+std::string textoDe(const JsonValor& cuerpo, const std::string& nombre) {
+    const JsonValor* valor = cuerpo.campo(nombre);
+    if (valor == nullptr) return "";
+    return valor->cadena;
+}
+
 int parametroEntero(const Request& req, const std::string& nombre, int porDefecto = 0) {
     if (!req.has_param(nombre)) return porDefecto;
-    try { return std::stoi(req.get_param_value(nombre)); } catch (...) { return porDefecto; }
+    try {
+        return std::stoi(req.get_param_value(nombre));
+    } catch (...) {
+        return porDefecto;
+    }
 }
 
 std::string obraJson(const Obra* o, const std::string& artista) {
@@ -86,6 +104,15 @@ std::string usuarioJson(const Usuario* u) {
            ",\"correo\":" + js(u->correo) + ",\"obras\":" + std::to_string(obras) +
            ",\"semaforo\":" + js(ArbolBST::nombreSemaforo(obras)) +
            ",\"color\":" + js(ArbolBST::colorSemaforo(obras)) + "}";
+}
+
+/** Recorrido inorden del BST que va agregando cada usuario a la lista JSON. */
+void usuariosInorden(NodoBST* nodo, std::string& lista) {
+    if (nodo == nullptr) return;
+    usuariosInorden(nodo->izquierdo, lista);
+    if (!lista.empty()) lista += ",";
+    lista += usuarioJson(nodo->usuario);
+    usuariosInorden(nodo->derecho, lista);
 }
 
 std::string leerArchivo(const std::string& ruta) {
@@ -112,7 +139,7 @@ std::string ServidorWeb::nuevoToken() {
 }
 
 const ServidorWeb::Sesion* ServidorWeb::sesionDe(const Request& req, Response& res) {
-    auto it = sesiones.find(req.get_header_value("X-Token"));
+    std::map<std::string, Sesion>::iterator it = sesiones.find(req.get_header_value("X-Token"));
     if (it == sesiones.end()) {
         responderError(res, "Sesion no valida. Inicie sesion de nuevo.", 401);
         return nullptr;
@@ -146,7 +173,9 @@ const ServidorWeb::Sesion* ServidorWeb::exigirArtista(const Request& req, Respon
 
 Obra* ServidorWeb::obraPermitida(const Sesion& s, int idObra, Response& res) {
     Obra* obra = sistema.carteras().buscarObra(idObra);
-    if (!obra || (s.rol == Sistema::Rol::Artista && obra->idArtista != s.idUsuario)) {
+    bool esDeOtroArtista = obra != nullptr && s.rol == Sistema::Rol::Artista &&
+                           obra->idArtista != s.idUsuario;
+    if (obra == nullptr || esDeOtroArtista) {
         responderError(res, "No existe la obra " + Obra::codigoObra(idObra) + ".", 404);
         return nullptr;
     }
@@ -155,220 +184,337 @@ Obra* ServidorWeb::obraPermitida(const Sesion& s, int idObra, Response& res) {
 
 // ---------------------------------------------------------------------------
 // Rutas de la API
+//
+// Cada ruta toma el candado al inicio: httplib atiende peticiones en varios
+// hilos y las estructuras no son seguras entre hilos. El candado se suelta
+// solo al terminar la función.
+// ---------------------------------------------------------------------------
+
+// --- Sesión -------------------------------------------------------------
+
+void ServidorWeb::rutaLogin(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    JsonValor c;
+    if (!leerCuerpo(req, res, c)) return;
+
+    Usuario* u = nullptr;
+    std::string error;
+    Sistema::Rol rol = activo->sistema.iniciarSesion(textoDe(c, "correo"), textoDe(c, "contrasena"),
+                                                     u, error);
+    if (rol == Sistema::Rol::Ninguno) {
+        responderError(res, error, 401);
+        return;
+    }
+
+    std::string token = activo->nuevoToken();
+    Sesion sesion;
+    sesion.rol = rol;
+    sesion.idUsuario = 0;
+    if (u != nullptr) sesion.idUsuario = u->id;
+    activo->sesiones[token] = sesion;
+
+    std::string rolTexto = "artista";
+    std::string nombre = "Administrador";
+    if (rol == Sistema::Rol::Administrador) {
+        rolTexto = "admin";
+    } else {
+        nombre = u->nombre;
+    }
+    responderOk(res, "\"token\":" + js(token) + ",\"rol\":" + js(rolTexto) +
+                         ",\"id\":" + std::to_string(sesion.idUsuario) + ",\"nombre\":" + js(nombre));
+}
+
+void ServidorWeb::rutaLogout(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    activo->sesiones.erase(req.get_header_value("X-Token"));
+    responderOk(res);
+}
+
+/** Registro autónomo (sin sesión) y registro manual del administrador. */
+void ServidorWeb::rutaRegistro(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    JsonValor c;
+    if (!leerCuerpo(req, res, c)) return;
+
+    int id = 0; // 0 = el sistema asigna el siguiente ID libre
+    const JsonValor* campoId = c.campo("id");
+    if (campoId != nullptr) id = static_cast<int>(campoId->numero);
+
+    std::string error = activo->sistema.registrarArtista(id, textoDe(c, "nombre"), textoDe(c, "correo"),
+                                                         textoDe(c, "contrasena"));
+    if (!error.empty()) {
+        responderError(res, error);
+        return;
+    }
+    responderOk(res);
+}
+
+// --- Usuarios (BST, solo administrador) ---------------------------------
+
+void ServidorWeb::rutaListarUsuarios(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    if (!activo->exigirAdmin(req, res)) return;
+    std::string lista;
+    usuariosInorden(activo->sistema.usuarios().obtenerRaiz(), lista);
+    responderOk(res, "\"usuarios\":[" + lista + "]");
+}
+
+void ServidorWeb::rutaBuscarUsuario(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    if (!activo->exigirAdmin(req, res)) return;
+    std::string idTexto = req.matches[1];
+    Usuario* u = activo->sistema.usuarios().buscar(std::stoi(idTexto));
+    if (u == nullptr) {
+        responderError(res, "No existe el usuario con ID " + idTexto + ".", 404);
+        return;
+    }
+    responderOk(res, "\"usuario\":" + usuarioJson(u));
+}
+
+void ServidorWeb::rutaEliminarUsuario(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    if (!activo->exigirAdmin(req, res)) return;
+    std::string idTexto = req.matches[1];
+    std::string error = activo->sistema.eliminarUsuario(std::stoi(idTexto));
+    if (!error.empty()) {
+        responderError(res, error, 404);
+        return;
+    }
+    responderOk(res);
+}
+
+/** Carga masiva: el cuerpo de la petición es el contenido del archivo JSON. */
+void ServidorWeb::rutaCargaMasiva(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    if (!activo->exigirAdmin(req, res)) return;
+    std::string errores;
+    int insertados = activo->sistema.cargarUsuariosTexto(req.body, errores);
+    responderOk(res, "\"insertados\":" + std::to_string(insertados) + ",\"errores\":" + js(errores));
+}
+
+// --- Obras (Lista de Listas) --------------------------------------------
+
+/** Administrador: todas las carteras. Artista: solo la suya. */
+void ServidorWeb::rutaListarObras(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    const Sesion* s = activo->sesionDe(req, res);
+    if (!s) return;
+    bool esAdmin = s->rol == Sistema::Rol::Administrador;
+
+    std::string lista;
+    NodoArtista* inicio = activo->sistema.carteras().primero();
+    if (inicio != nullptr) {
+        NodoArtista* a = inicio;
+        do { // Recorrido de la cabecera circular
+            if (esAdmin || a->idArtista == s->idUsuario) {
+                for (NodoObra* n = a->primeraObra; n != nullptr; n = n->siguiente) {
+                    if (!lista.empty()) lista += ",";
+                    lista += obraJson(n->obra, a->nombre);
+                }
+            }
+            a = a->siguiente;
+        } while (a != inicio);
+    }
+
+    std::string extra;
+    if (!esAdmin) {
+        Usuario* u = activo->sistema.usuarios().buscar(s->idUsuario);
+        extra = ",\"yo\":" + usuarioJson(u);
+    }
+    responderOk(res, "\"obras\":[" + lista + "]" + extra);
+}
+
+void ServidorWeb::rutaImportarObra(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    const Sesion* s = activo->exigirArtista(req, res);
+    if (!s) return;
+    JsonValor c;
+    if (!leerCuerpo(req, res, c)) return;
+
+    std::string titulo = textoDe(c, "titulo");
+    std::string lienzo = textoDe(c, "lienzo"); // contenido del archivo JSON
+    if (titulo.empty()) {
+        responderError(res, "El titulo es obligatorio.");
+        return;
+    }
+    if (lienzo.empty()) {
+        responderError(res, "Falta el archivo JSON del lienzo.");
+        return;
+    }
+
+    std::string error;
+    Obra* obra = activo->sistema.importarObra(s->idUsuario, titulo, lienzo, error);
+    if (obra == nullptr) {
+        responderError(res, "Lienzo: " + error);
+        return;
+    }
+    responderOk(res, "\"obra\":" + obraJson(obra, ""));
+}
+
+void ServidorWeb::rutaEliminarObra(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    const Sesion* s = activo->exigirArtista(req, res);
+    if (!s) return;
+    std::string idTexto = req.matches[1];
+    std::string error = activo->sistema.eliminarObra(s->idUsuario, std::stoi(idTexto));
+    if (!error.empty()) {
+        responderError(res, error);
+        return;
+    }
+    responderOk(res);
+}
+
+// --- Lienzo (Matriz Dispersa) -------------------------------------------
+
+void ServidorWeb::rutaExportarObra(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    const Sesion* s = activo->sesionDe(req, res);
+    if (!s) return;
+    std::string idTexto = req.matches[1];
+    Obra* obra = activo->obraPermitida(*s, std::stoi(idTexto), res);
+    if (!obra) return;
+    res.set_content(activo->sistema.lienzoATexto(obra), "application/json; charset=utf-8");
+}
+
+// --- Evaluación (AVL) ---------------------------------------------------
+
+void ServidorWeb::rutaEvaluarObra(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    if (!activo->exigirAdmin(req, res)) return;
+    JsonValor c;
+    if (!leerCuerpo(req, res, c)) return;
+
+    const JsonValor* aprobar = c.campo("aprobar");
+    if (aprobar == nullptr || !aprobar->esBooleano()) {
+        responderError(res, "Falta \"aprobar\" (true/false).");
+        return;
+    }
+    std::string idTexto = req.matches[1];
+    std::string error = activo->sistema.evaluarObra(std::stoi(idTexto), aprobar->booleano);
+    if (!error.empty()) {
+        responderError(res, error, 404);
+        return;
+    }
+    responderOk(res);
+}
+
+// --- Recorridos ---------------------------------------------------------
+
+void ServidorWeb::rutaRecorridos(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    if (!activo->exigirAdmin(req, res)) return;
+
+    std::string preorden;
+    std::string inorden;
+    std::string postorden;
+    if (req.get_param_value("arbol") == "avl") {
+        preorden = activo->sistema.bitacora().preorden();
+        inorden = activo->sistema.bitacora().inorden();
+        postorden = activo->sistema.bitacora().postorden();
+    } else {
+        preorden = activo->sistema.usuarios().preorden();
+        inorden = activo->sistema.usuarios().inorden();
+        postorden = activo->sistema.usuarios().postorden();
+    }
+    responderOk(res, "\"preorden\":" + js(preorden) + ",\"inorden\":" + js(inorden) +
+                         ",\"postorden\":" + js(postorden));
+}
+
+// --- Reportes Graphviz --------------------------------------------------
+
+/** Genera reportes/<nombre>.dot, .png y .svg y devuelve el SVG para mostrarlo. */
+void ServidorWeb::rutaReporte(const Request& req, Response& res) {
+    std::lock_guard<std::mutex> lock(activo->candado);
+    const Sesion* s = activo->sesionDe(req, res);
+    if (!s) return;
+    Sistema& sistema = activo->sistema;
+    std::string tipo = req.matches[1];
+    bool admin = s->rol == Sistema::Rol::Administrador;
+    std::string dot;
+    std::string nombre;
+    std::string motor = "dot";
+
+    if (tipo == "bst" && admin) {
+        dot = sistema.usuarios().generarDot();
+        nombre = "bst";
+    } else if (tipo == "avl" && admin) {
+        dot = sistema.bitacora().generarDot();
+        nombre = "avl";
+    } else if (tipo == "lista" && admin) {
+        dot = sistema.carteras().generarDot();
+        nombre = "lista_de_listas";
+    } else if (tipo == "cartera" && !admin) {
+        dot = sistema.carteras().generarDotArtista(s->idUsuario);
+        nombre = "cartera_" + std::to_string(s->idUsuario);
+    } else if (tipo == "matriz") {
+        Obra* obra = activo->obraPermitida(*s, parametroEntero(req, "obra"), res);
+        if (!obra) return;
+        dot = obra->lienzo->generarDot(obra->titulo);
+        nombre = "matriz_" + std::to_string(obra->id);
+        motor = "neato";
+    } else {
+        responderError(res, "Reporte no disponible.", 404);
+        return;
+    }
+
+    std::string base = "reportes/" + nombre;
+    bool generado = Graphviz::exportar(dot, base, motor) &&
+                    Graphviz::renderizar(base + ".dot", base + ".svg", motor, "svg");
+    if (!generado) {
+        responderError(res, "No se pudo ejecutar Graphviz ('" + motor +
+                                "'). Verifique que este instalado y en el PATH.", 500);
+        return;
+    }
+    res.set_content(leerArchivo(base + ".svg"), "image/svg+xml");
+}
+
+/** Descarga de un reporte ya generado (.png, .dot o .svg). */
+void ServidorWeb::rutaDescargarReporte(const Request& req, Response& res) {
+    std::string archivo = req.matches[1];
+    std::string extension = req.matches[2];
+    std::string contenido = leerArchivo("reportes/" + archivo);
+    if (contenido.empty()) {
+        res.status = 404;
+        return;
+    }
+
+    std::string tipoContenido = "text/plain";
+    if (extension == "png") {
+        tipoContenido = "image/png";
+    } else if (extension == "svg") {
+        tipoContenido = "image/svg+xml";
+    }
+    res.set_content(contenido, tipoContenido);
+    res.set_header("Content-Disposition", "attachment; filename=\"" + archivo + "\"");
+}
+
+// ---------------------------------------------------------------------------
+// Registro de rutas y arranque
 // ---------------------------------------------------------------------------
 
 void ServidorWeb::registrarRutas(httplib::Server& srv) {
-    // Cada manejador toma el candado: las estructuras no son seguras entre hilos
-    auto con = [this](auto manejador) {
-        return [this, manejador](const Request& req, Response& res) {
-            std::lock_guard<std::mutex> lock(candado);
-            manejador(req, res);
-        };
-    };
+    srv.Post("/api/login", rutaLogin);
+    srv.Post("/api/logout", rutaLogout);
+    srv.Post("/api/registro", rutaRegistro);
 
-    // --- Sesión ---------------------------------------------------------
-    srv.Post("/api/login", con([this](const Request& req, Response& res) {
-        JsonValor c;
-        if (!leerCuerpo(req, res, c)) return;
-        const JsonValor* correo = c.campo("correo");
-        const JsonValor* clave = c.campo("contrasena");
-        Usuario* u = nullptr;
-        std::string error;
-        Sistema::Rol rol = sistema.iniciarSesion(correo ? correo->cadena : "",
-                                                 clave ? clave->cadena : "", u, error);
-        if (rol == Sistema::Rol::Ninguno) return responderError(res, error, 401);
+    srv.Get("/api/usuarios", rutaListarUsuarios);
+    srv.Get(R"(/api/usuarios/(\d+))", rutaBuscarUsuario);
+    srv.Delete(R"(/api/usuarios/(\d+))", rutaEliminarUsuario);
+    srv.Post("/api/usuarios/carga", rutaCargaMasiva);
 
-        std::string token = nuevoToken();
-        sesiones[token] = {rol, u ? u->id : 0};
-        bool admin = rol == Sistema::Rol::Administrador;
-        responderOk(res, "\"token\":" + js(token) + ",\"rol\":" + js(admin ? "admin" : "artista") +
-                             ",\"id\":" + std::to_string(u ? u->id : 0) +
-                             ",\"nombre\":" + js(admin ? "Administrador" : u->nombre));
-    }));
+    srv.Get("/api/obras", rutaListarObras);
+    srv.Post("/api/obras", rutaImportarObra);
+    srv.Delete(R"(/api/obras/(\d+))", rutaEliminarObra);
+    srv.Get(R"(/api/obras/(\d+)/exportar)", rutaExportarObra);
+    srv.Post(R"(/api/obras/(\d+)/evaluar)", rutaEvaluarObra);
 
-    srv.Post("/api/logout", con([this](const Request& req, Response& res) {
-        sesiones.erase(req.get_header_value("X-Token"));
-        responderOk(res);
-    }));
-
-    // Registro autónomo (sin sesión) y registro manual del administrador
-    srv.Post("/api/registro", con([this](const Request& req, Response& res) {
-        JsonValor c;
-        if (!leerCuerpo(req, res, c)) return;
-        const JsonValor* id = c.campo("id");
-        auto texto = [&c](const char* campo) {
-            const JsonValor* v = c.campo(campo);
-            return v ? v->cadena : std::string();
-        };
-        std::string error = sistema.registrarArtista(id ? static_cast<int>(id->numero) : 0,
-                                                     texto("nombre"), texto("correo"),
-                                                     texto("contrasena"));
-        if (!error.empty()) return responderError(res, error);
-        responderOk(res);
-    }));
-
-    // --- Usuarios (BST, solo administrador) -----------------------------
-    srv.Get("/api/usuarios", con([this](const Request& req, Response& res) {
-        if (!exigirAdmin(req, res)) return;
-        std::string lista;
-        sistema.usuarios().paraCadaInorden([&lista](Usuario* u) {
-            if (!lista.empty()) lista += ",";
-            lista += usuarioJson(u);
-        });
-        responderOk(res, "\"usuarios\":[" + lista + "]");
-    }));
-
-    srv.Get(R"(/api/usuarios/(\d+))", con([this](const Request& req, Response& res) {
-        if (!exigirAdmin(req, res)) return;
-        Usuario* u = sistema.usuarios().buscar(std::stoi(req.matches[1]));
-        if (!u) return responderError(res, "No existe el usuario con ID " + std::string(req.matches[1]) + ".", 404);
-        responderOk(res, "\"usuario\":" + usuarioJson(u));
-    }));
-
-    srv.Delete(R"(/api/usuarios/(\d+))", con([this](const Request& req, Response& res) {
-        if (!exigirAdmin(req, res)) return;
-        std::string error = sistema.eliminarUsuario(std::stoi(req.matches[1]));
-        if (!error.empty()) return responderError(res, error, 404);
-        responderOk(res);
-    }));
-
-    // Carga masiva: el cuerpo es el contenido del archivo JSON
-    srv.Post("/api/usuarios/carga", con([this](const Request& req, Response& res) {
-        if (!exigirAdmin(req, res)) return;
-        std::string errores;
-        int n = sistema.cargarUsuariosTexto(req.body, errores);
-        responderOk(res, "\"insertados\":" + std::to_string(n) + ",\"errores\":" + js(errores));
-    }));
-
-    // --- Obras (Lista de Listas) ----------------------------------------
-    // Administrador: todas las carteras. Artista: solo la suya.
-    srv.Get("/api/obras", con([this](const Request& req, Response& res) {
-        const Sesion* s = sesionDe(req, res);
-        if (!s) return;
-        std::string lista;
-        NodoArtista* inicio = sistema.carteras().primero();
-        if (inicio) {
-            NodoArtista* a = inicio;
-            do { // Recorrido de la cabecera circular
-                if (s->rol == Sistema::Rol::Administrador || a->idArtista == s->idUsuario) {
-                    for (NodoObra* n = a->primeraObra; n; n = n->siguiente) {
-                        if (!lista.empty()) lista += ",";
-                        lista += obraJson(n->obra, a->nombre);
-                    }
-                }
-                a = a->siguiente;
-            } while (a != inicio);
-        }
-        std::string extra;
-        if (s->rol == Sistema::Rol::Artista) {
-            Usuario* u = sistema.usuarios().buscar(s->idUsuario);
-            extra = ",\"yo\":" + usuarioJson(u);
-        }
-        responderOk(res, "\"obras\":[" + lista + "]" + extra);
-    }));
-
-    srv.Post("/api/obras", con([this](const Request& req, Response& res) {
-        const Sesion* s = exigirArtista(req, res);
-        if (!s) return;
-        JsonValor c;
-        if (!leerCuerpo(req, res, c)) return;
-        const JsonValor* titulo = c.campo("titulo");
-        const JsonValor* lienzo = c.campo("lienzo"); // contenido del archivo JSON
-        if (!titulo || titulo->cadena.empty()) return responderError(res, "El titulo es obligatorio.");
-        if (!lienzo || lienzo->cadena.empty()) return responderError(res, "Falta el archivo JSON del lienzo.");
-
-        std::string error;
-        Obra* obra = sistema.importarObra(s->idUsuario, titulo->cadena, lienzo->cadena, error);
-        if (!obra) return responderError(res, "Lienzo: " + error);
-        responderOk(res, "\"obra\":" + obraJson(obra, ""));
-    }));
-
-    srv.Delete(R"(/api/obras/(\d+))", con([this](const Request& req, Response& res) {
-        const Sesion* s = exigirArtista(req, res);
-        if (!s) return;
-        std::string error = sistema.eliminarObra(s->idUsuario, std::stoi(req.matches[1]));
-        if (!error.empty()) return responderError(res, error);
-        responderOk(res);
-    }));
-
-    // --- Lienzo (Matriz Dispersa) ---------------------------------------
-    srv.Get(R"(/api/obras/(\d+)/exportar)", con([this](const Request& req, Response& res) {
-        const Sesion* s = sesionDe(req, res);
-        if (!s) return;
-        Obra* obra = obraPermitida(*s, std::stoi(req.matches[1]), res);
-        if (!obra) return;
-        res.set_content(sistema.lienzoATexto(obra), "application/json; charset=utf-8");
-    }));
-
-    // --- Evaluación (AVL) -----------------------------------------------
-    srv.Post(R"(/api/obras/(\d+)/evaluar)", con([this](const Request& req, Response& res) {
-        if (!exigirAdmin(req, res)) return;
-        JsonValor c;
-        if (!leerCuerpo(req, res, c)) return;
-        const JsonValor* aprobar = c.campo("aprobar");
-        if (!aprobar || !aprobar->esBooleano()) return responderError(res, "Falta \"aprobar\" (true/false).");
-        std::string error = sistema.evaluarObra(std::stoi(req.matches[1]), aprobar->booleano);
-        if (!error.empty()) return responderError(res, error, 404);
-        responderOk(res);
-    }));
-
-    // --- Recorridos -----------------------------------------------------
-    srv.Get("/api/recorridos", con([this](const Request& req, Response& res) {
-        if (!exigirAdmin(req, res)) return;
-        bool avl = req.get_param_value("arbol") == "avl";
-        responderOk(res, "\"preorden\":" + js(avl ? sistema.bitacora().preorden() : sistema.usuarios().preorden()) +
-                             ",\"inorden\":" + js(avl ? sistema.bitacora().inorden() : sistema.usuarios().inorden()) +
-                             ",\"postorden\":" + js(avl ? sistema.bitacora().postorden() : sistema.usuarios().postorden()));
-    }));
-
-    // --- Reportes Graphviz ----------------------------------------------
-    // Genera reportes/<nombre>.dot, .png y .svg y devuelve el SVG para mostrarlo
-    srv.Get(R"(/api/reportes/(\w+))", con([this](const Request& req, Response& res) {
-        const Sesion* s = sesionDe(req, res);
-        if (!s) return;
-        std::string tipo = req.matches[1];
-        bool admin = s->rol == Sistema::Rol::Administrador;
-        std::string dot, nombre, motor = "dot";
-
-        if (tipo == "bst" && admin) {
-            dot = sistema.usuarios().generarDot(); nombre = "bst";
-        } else if (tipo == "avl" && admin) {
-            dot = sistema.bitacora().generarDot(); nombre = "avl";
-        } else if (tipo == "lista" && admin) {
-            dot = sistema.carteras().generarDot(); nombre = "lista_de_listas";
-        } else if (tipo == "cartera" && !admin) {
-            dot = sistema.carteras().generarDotArtista(s->idUsuario);
-            nombre = "cartera_" + std::to_string(s->idUsuario);
-        } else if (tipo == "matriz") {
-            Obra* obra = obraPermitida(*s, parametroEntero(req, "obra"), res);
-            if (!obra) return;
-            dot = obra->lienzo->generarDot(obra->titulo);
-            nombre = "matriz_" + std::to_string(obra->id);
-            motor = MatrizDispersa::MOTOR_REPORTE;
-        } else {
-            return responderError(res, "Reporte no disponible.", 404);
-        }
-
-        std::string base = "reportes/" + nombre;
-        if (!Graphviz::exportar(dot, base, motor) ||
-            !Graphviz::renderizar(base + ".dot", base + ".svg", motor, "svg"))
-            return responderError(res, "No se pudo ejecutar Graphviz ('" + motor +
-                                           "'). Verifique que este instalado y en el PATH.", 500);
-        res.set_content(leerArchivo(base + ".svg"), "image/svg+xml");
-    }));
-
-    // Descarga del PNG ya generado
-    srv.Get(R"(/reportes/([\w]+\.(png|dot|svg)))", [](const Request& req, Response& res) {
-        std::string ruta = "reportes/" + std::string(req.matches[1]);
-        std::string contenido = leerArchivo(ruta);
-        if (contenido.empty()) { res.status = 404; return; }
-        std::string ext = req.matches[2];
-        res.set_content(contenido, ext == "png" ? "image/png" : ext == "svg" ? "image/svg+xml" : "text/plain");
-        res.set_header("Content-Disposition", "attachment; filename=\"" + std::string(req.matches[1]) + "\"");
-    });
+    srv.Get("/api/recorridos", rutaRecorridos);
+    srv.Get(R"(/api/reportes/(\w+))", rutaReporte);
+    srv.Get(R"(/reportes/([\w]+\.(png|dot|svg)))", rutaDescargarReporte);
 }
 
 bool ServidorWeb::iniciar(const std::string& host, int puerto, const std::string& carpetaWeb) {
+    activo = this; // Las rutas (funciones static) usan este puntero para llegar al sistema
     httplib::Server srv;
     if (!srv.set_mount_point("/", carpetaWeb)) {
         std::cerr << "No se encontro la carpeta '" << carpetaWeb
