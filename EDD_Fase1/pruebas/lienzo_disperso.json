@@ -1,0 +1,32 @@
+[
+    {
+        "id_capa": 1,
+        "pixeles": [
+            {
+                "fila": 0,
+                "columna": 0,
+                "color": "#000000"
+            },
+            {
+                "fila": 0,
+                "columna": 49,
+                "color": "#FF0000"
+            },
+            {
+                "fila": 24,
+                "columna": 24,
+                "color": "#00FF00"
+            },
+            {
+                "fila": 49,
+                "columna": 0,
+                "color": "#0000FF"
+            },
+            {
+                "fila": 49,
+                "columna": 49,
+                "color": "#FFFFFF"
+            }
+        ]
+    }
+]

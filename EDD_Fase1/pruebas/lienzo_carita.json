@@ -1,0 +1,1217 @@
+[
+    {
+        "id_capa": 1,
+        "pixeles": [
+            {
+                "fila": 0,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 0,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 1,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 1,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 1,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 1,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 1,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 1,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 1,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 1,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 2,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 3,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 1,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 4,
+                "columna": 14,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 1,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 5,
+                "columna": 14,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 1,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 6,
+                "columna": 14,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 0,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 1,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 14,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 7,
+                "columna": 15,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 0,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 1,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 14,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 8,
+                "columna": 15,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 1,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 9,
+                "columna": 14,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 1,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 10,
+                "columna": 14,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 1,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 11,
+                "columna": 14,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 2,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 12,
+                "columna": 13,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 3,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 13,
+                "columna": 12,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 14,
+                "columna": 4,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 14,
+                "columna": 5,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 14,
+                "columna": 6,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 14,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 14,
+                "columna": 8,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 14,
+                "columna": 9,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 14,
+                "columna": 10,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 14,
+                "columna": 11,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 15,
+                "columna": 7,
+                "color": "#FDD835"
+            },
+            {
+                "fila": 15,
+                "columna": 8,
+                "color": "#FDD835"
+            }
+        ]
+    },
+    {
+        "id_capa": 2,
+        "pixeles": [
+            {
+                "fila": 0,
+                "columna": 7,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 0,
+                "columna": 8,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 1,
+                "columna": 4,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 1,
+                "columna": 5,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 1,
+                "columna": 6,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 1,
+                "columna": 9,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 1,
+                "columna": 10,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 1,
+                "columna": 11,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 2,
+                "columna": 3,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 2,
+                "columna": 12,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 3,
+                "columna": 2,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 3,
+                "columna": 13,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 4,
+                "columna": 1,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 4,
+                "columna": 14,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 5,
+                "columna": 1,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 5,
+                "columna": 14,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 6,
+                "columna": 1,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 6,
+                "columna": 14,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 7,
+                "columna": 0,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 7,
+                "columna": 15,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 8,
+                "columna": 0,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 8,
+                "columna": 15,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 9,
+                "columna": 1,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 9,
+                "columna": 14,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 10,
+                "columna": 1,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 10,
+                "columna": 14,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 11,
+                "columna": 1,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 11,
+                "columna": 14,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 12,
+                "columna": 2,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 12,
+                "columna": 13,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 13,
+                "columna": 3,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 13,
+                "columna": 12,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 14,
+                "columna": 4,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 14,
+                "columna": 5,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 14,
+                "columna": 6,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 14,
+                "columna": 9,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 14,
+                "columna": 10,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 14,
+                "columna": 11,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 15,
+                "columna": 7,
+                "color": "#5D4037"
+            },
+            {
+                "fila": 15,
+                "columna": 8,
+                "color": "#5D4037"
+            }
+        ]
+    },
+    {
+        "id_capa": 3,
+        "pixeles": [
+            {
+                "fila": 4,
+                "columna": 4,
+                "color": "#212121"
+            },
+            {
+                "fila": 4,
+                "columna": 5,
+                "color": "#212121"
+            },
+            {
+                "fila": 4,
+                "columna": 10,
+                "color": "#212121"
+            },
+            {
+                "fila": 4,
+                "columna": 11,
+                "color": "#212121"
+            },
+            {
+                "fila": 5,
+                "columna": 4,
+                "color": "#212121"
+            },
+            {
+                "fila": 5,
+                "columna": 5,
+                "color": "#212121"
+            },
+            {
+                "fila": 5,
+                "columna": 10,
+                "color": "#212121"
+            },
+            {
+                "fila": 5,
+                "columna": 11,
+                "color": "#212121"
+            },
+            {
+                "fila": 6,
+                "columna": 4,
+                "color": "#212121"
+            },
+            {
+                "fila": 6,
+                "columna": 5,
+                "color": "#212121"
+            },
+            {
+                "fila": 6,
+                "columna": 10,
+                "color": "#212121"
+            },
+            {
+                "fila": 6,
+                "columna": 11,
+                "color": "#212121"
+            },
+            {
+                "fila": 10,
+                "columna": 4,
+                "color": "#212121"
+            },
+            {
+                "fila": 10,
+                "columna": 11,
+                "color": "#212121"
+            },
+            {
+                "fila": 11,
+                "columna": 5,
+                "color": "#212121"
+            },
+            {
+                "fila": 11,
+                "columna": 10,
+                "color": "#212121"
+            },
+            {
+                "fila": 12,
+                "columna": 6,
+                "color": "#212121"
+            },
+            {
+                "fila": 12,
+                "columna": 7,
+                "color": "#212121"
+            },
+            {
+                "fila": 12,
+                "columna": 8,
+                "color": "#212121"
+            },
+            {
+                "fila": 12,
+                "columna": 9,
+                "color": "#212121"
+            }
+        ]
+    }
+]

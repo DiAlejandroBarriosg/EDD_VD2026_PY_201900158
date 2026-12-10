@@ -1,0 +1,192 @@
+[
+    {
+        "id_capa": 3,
+        "pixeles": [
+            {
+                "fila": 2,
+                "columna": 2,
+                "color": "#1E88E5"
+            }
+        ]
+    },
+    {
+        "id_capa": 1,
+        "pixeles": [
+            {
+                "fila": 0,
+                "columna": 0,
+                "color": "#E53935"
+            },
+            {
+                "fila": 0,
+                "columna": 1,
+                "color": "#E53935"
+            },
+            {
+                "fila": 0,
+                "columna": 2,
+                "color": "#E53935"
+            },
+            {
+                "fila": 0,
+                "columna": 3,
+                "color": "#E53935"
+            },
+            {
+                "fila": 0,
+                "columna": 4,
+                "color": "#E53935"
+            },
+            {
+                "fila": 1,
+                "columna": 0,
+                "color": "#E53935"
+            },
+            {
+                "fila": 1,
+                "columna": 1,
+                "color": "#E53935"
+            },
+            {
+                "fila": 1,
+                "columna": 2,
+                "color": "#E53935"
+            },
+            {
+                "fila": 1,
+                "columna": 3,
+                "color": "#E53935"
+            },
+            {
+                "fila": 1,
+                "columna": 4,
+                "color": "#E53935"
+            },
+            {
+                "fila": 2,
+                "columna": 0,
+                "color": "#E53935"
+            },
+            {
+                "fila": 2,
+                "columna": 1,
+                "color": "#E53935"
+            },
+            {
+                "fila": 2,
+                "columna": 2,
+                "color": "#E53935"
+            },
+            {
+                "fila": 2,
+                "columna": 3,
+                "color": "#E53935"
+            },
+            {
+                "fila": 2,
+                "columna": 4,
+                "color": "#E53935"
+            },
+            {
+                "fila": 3,
+                "columna": 0,
+                "color": "#E53935"
+            },
+            {
+                "fila": 3,
+                "columna": 1,
+                "color": "#E53935"
+            },
+            {
+                "fila": 3,
+                "columna": 2,
+                "color": "#E53935"
+            },
+            {
+                "fila": 3,
+                "columna": 3,
+                "color": "#E53935"
+            },
+            {
+                "fila": 3,
+                "columna": 4,
+                "color": "#E53935"
+            },
+            {
+                "fila": 4,
+                "columna": 0,
+                "color": "#E53935"
+            },
+            {
+                "fila": 4,
+                "columna": 1,
+                "color": "#E53935"
+            },
+            {
+                "fila": 4,
+                "columna": 2,
+                "color": "#E53935"
+            },
+            {
+                "fila": 4,
+                "columna": 3,
+                "color": "#E53935"
+            },
+            {
+                "fila": 4,
+                "columna": 4,
+                "color": "#E53935"
+            }
+        ]
+    },
+    {
+        "id_capa": 2,
+        "pixeles": [
+            {
+                "fila": 1,
+                "columna": 1,
+                "color": "#43A047"
+            },
+            {
+                "fila": 1,
+                "columna": 2,
+                "color": "#43A047"
+            },
+            {
+                "fila": 1,
+                "columna": 3,
+                "color": "#43A047"
+            },
+            {
+                "fila": 2,
+                "columna": 1,
+                "color": "#43A047"
+            },
+            {
+                "fila": 2,
+                "columna": 2,
+                "color": "#43A047"
+            },
+            {
+                "fila": 2,
+                "columna": 3,
+                "color": "#43A047"
+            },
+            {
+                "fila": 3,
+                "columna": 1,
+                "color": "#43A047"
+            },
+            {
+                "fila": 3,
+                "columna": 2,
+                "color": "#43A047"
+            },
+            {
+                "fila": 3,
+                "columna": 3,
+                "color": "#43A047"
+            }
+        ]
+    }
+]

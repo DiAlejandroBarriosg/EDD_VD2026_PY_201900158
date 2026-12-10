@@ -1,0 +1,11 @@
+[
+    { "id": 100, "nombre": "Jens Pablo",        "correo": "jens@example.com",      "contrasena": "12345" },
+    { "id": 50,  "nombre": "Carlos Perez",      "correo": "carlos@example.com",    "contrasena": "abc123" },
+    { "id": 150, "nombre": "Pedro Ramirez",     "correo": "pedro@example.com",     "contrasena": "pedro1" },
+    { "id": 25,  "nombre": "Ana Morales",       "correo": "ana@example.com",       "contrasena": "ana2026" },
+    { "id": 75,  "nombre": "Maria Garcia",      "correo": "maria@example.com",     "contrasena": "maria9" },
+    { "id": 125, "nombre": "Luis Sosa",         "correo": "luis@example.com",      "contrasena": "luis77" },
+    { "id": 175, "nombre": "Elena Vasquez",     "correo": "elena@example.com",     "contrasena": "elena5" },
+    { "id": 50,  "nombre": "Duplicado",         "correo": "dup@example.com",       "contrasena": "x" },
+    { "id": 200, "nombre": "Correo Malo",       "correo": "sin-arroba",            "contrasena": "x" }
+]
