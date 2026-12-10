@@ -1,0 +1,9 @@
+build/
+cmake-build-*/
+reportes/*.dot
+reportes/*.png
+datos/exportado_*.json
+reportes/*.svg
+
+# La carpeta se conserva vacía en el repositorio
+!reportes/.gitkeep
