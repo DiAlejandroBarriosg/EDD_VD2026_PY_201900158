@@ -122,7 +122,7 @@ int main() {
     comprobar(Graphviz::exportar(sistema.carteras().generarDotArtista(150), "reportes/cartera_150"),
               "reportes/cartera_150.png");
     comprobar(Graphviz::exportar(paisaje->lienzo->generarDot(paisaje->titulo), "reportes/matriz",
-                                 "neato"), "reportes/matriz.png");
+                                 "dot"), "reportes/matriz.png");
 
     if (fallos == 0) {
         std::cout << "\nTodas las pruebas pasaron.\n";

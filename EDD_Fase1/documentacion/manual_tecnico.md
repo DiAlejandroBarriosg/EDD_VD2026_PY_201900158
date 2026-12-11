@@ -254,11 +254,20 @@ Archivos: `src/estructuras/MatrizDispersa.h/.cpp`.
 
 *F = filas con píxeles, C = columnas con píxeles, p = píxeles.*
 
-Reporte (motor `neato` con posiciones fijas): `generarDot()` dibuja la cuadrícula completa de
-`0..maxFila × 0..maxColumna` con encabezados X/Y. Las celdas vacías se dibujan en blanco, como
-pide la sección 4.4 del enunciado.
+Reporte (`generarDot()`, motor `dot`): sigue el ejemplo de matriz dispersa del laboratorio.
+Dibuja la raíz M, los encabezados X/Y, las celdas coloreadas, las celdas vacías en blanco (como
+pide el enunciado) y las flechas de la lista ortogonal. Las flechas se generan recorriendo la
+propia matriz: lista de cabeceras, `acceso` de cada cabecera y los enlaces `derecha` (filas) y
+`abajo` (columnas), con `dir=both` porque son dobles.
 
-![Reporte del lienzo (cuadrícula)](img/matriz.png)
+- Cada fila queda al mismo nivel con `rank=same`.
+- Bordes invisibles con `weight=100` mantienen alineada cada columna.
+- Las flechas entre píxeles usan `constraint=false` para no desacomodar la cuadrícula.
+
+Con lienzos chicos el reporte sale al instante. Con los de 160×160 (25 600 celdas y más de
+50 000 flechas) `dot` tarda alrededor de un minuto y medio y usa cerca de 1 GB de memoria.
+
+![Reporte del lienzo con dot](img/matriz.png)
 
 ## 8. Árbol AVL (bitácora)
 
@@ -373,7 +382,7 @@ mensaje de error y el `.dot` queda guardado.
 | AVL | `ArbolAVL::generarDot` | dot | `reportes/avl.png` |
 | Lista de Listas (todas) | `ListaDeListas::generarDot` | dot | `reportes/lista_de_listas.png` |
 | Cartera del artista (su panel) | `ListaDeListas::generarDotArtista` | dot | `reportes/cartera_<idArtista>.png` |
-| Lienzo (cuadrícula) | `MatrizDispersa::generarDot` | neato | `reportes/matriz_<idObra>.png` |
+| Lienzo (cuadrícula) | `MatrizDispersa::generarDot` | dot | `reportes/matriz_<idObra>.png` |
 
 ## 12. Interfaz web
 
@@ -440,6 +449,7 @@ Cada caso imprime `[OK]` o `[FALLO]`; el programa termina con código 1 si algú
 Salida de `./build/pruebas_estructuras` en la versión entregada:
 
 ```text
+Warning: Unable to reclaim box space in spline routing for edge "A176" -> "A50". Something is probably seriously wrong.
 == BST: carga masiva ==
   [OK]    Se insertan 7 usuarios validos (7)
   Rechazados:
@@ -512,8 +522,7 @@ Estas decisiones no están definidas en el enunciado.
 8. **Fila = Y, Columna = X**, con coordenadas desde 0. No se aceptan coordenadas negativas ni
    mayores o iguales a 300: el reporte dibuja también las celdas vacías, así que un píxel en
    (2000, 2000) serían 4 millones de nodos y congelaría la aplicación. Los archivos de prueba del
-   curso son de 160×160 y caben con holgura; su reporte tarda cerca de un minuto en generarse,
-   porque son más de 25 000 nodos.
+   curso son de 160×160 y caben con holgura; su reporte tarda alrededor de un minuto y medio.
 9. **Celdas repetidas.** Si una celda aparece varias veces, gana la capa de mayor `id_capa`; dentro
    de la misma capa gana la última aparición en el archivo (`insertar` sobrescribe el color).
 10. **Exportar diseño** genera un JSON con una sola capa (`id_capa: 1`) con el resultado ya

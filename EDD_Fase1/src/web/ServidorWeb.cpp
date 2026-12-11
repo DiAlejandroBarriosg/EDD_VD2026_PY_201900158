@@ -451,7 +451,6 @@ void ServidorWeb::rutaReporte(const Request& req, Response& res) {
         if (!obra) return;
         dot = obra->lienzo->generarDot(obra->titulo);
         nombre = "matriz_" + std::to_string(obra->id);
-        motor = "neato";
     } else {
         responderError(res, "Reporte no disponible.", 404);
         return;

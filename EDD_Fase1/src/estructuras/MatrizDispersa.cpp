@@ -169,42 +169,39 @@ int MatrizDispersa::maxColumna() const {
 // ---------------------------------------------------------------------------
 
 namespace {
-const double ESPACIO = 0.55; // Separación entre celdas (pulgadas)
 
-std::string posicion(int x, int y) {
-    std::ostringstream s;
-    s << "\"" << x * ESPACIO << "," << -y * ESPACIO << "!\"";
-    return s.str();
+std::string nombreCelda(int fila, int columna) {
+    return "c" + std::to_string(fila) + "_" + std::to_string(columna);
 }
 
 } // namespace
 
 std::string MatrizDispersa::generarDot(const std::string& titulo) const {
+    int mf = maxFila();
+    int mc = maxColumna();
+
     std::ostringstream dot;
     dot << "digraph Matriz {\n"
-        << "  layout=neato;\n"
         << "  label=\"" << Graphviz::escaparHtml(titulo) << " (" << totalPixeles
         << " pixeles)\"; labelloc=t; fontname=\"Helvetica\";\n"
-        << "  node [shape=box, width=0.5, height=0.5, fixedsize=true, "
-           "fontname=\"Helvetica\", fontsize=9, style=filled];\n";
+        << "  node [shape=box, width=0.55, height=0.55, fixedsize=true, "
+           "fontname=\"Helvetica\", fontsize=9, style=filled, label=\"\"];\n"
+        << "  edge [dir=both, arrowsize=0.4, color=\"#455a64\"];\n";
 
-    int mf = maxFila(), mc = maxColumna();
-
+    // ---- Nodos ------------------------------------------------------------
     // Esquina (raíz de la matriz)
-    dot << "  raiz [label=\"M\", fillcolor=\"#9e9e9e\", pos=" << posicion(0, 0) << "];\n";
+    dot << "  raiz [label=\"M\", fillcolor=\"#9e9e9e\"];\n";
 
     // Encabezados de columna (X) y fila (Y), incluyendo los que no tienen datos
     for (int c = 0; c <= mc; c++) {
         std::string fondo = "#e3f2fd"; // cabecera sin píxeles (más clara)
         if (buscarCabecera(columnas, c) != nullptr) fondo = "#90caf9";
-        dot << "  col" << c << " [label=\"X" << c << "\", fillcolor=\""
-            << fondo << "\", pos=" << posicion(c + 1, 0) << "];\n";
+        dot << "  col" << c << " [label=\"X" << c << "\", fillcolor=\"" << fondo << "\"];\n";
     }
     for (int f = 0; f <= mf; f++) {
         std::string fondo = "#e3f2fd";
         if (buscarCabecera(filas, f) != nullptr) fondo = "#90caf9";
-        dot << "  fil" << f << " [label=\"Y" << f << "\", fillcolor=\""
-            << fondo << "\", pos=" << posicion(0, f + 1) << "];\n";
+        dot << "  fil" << f << " [label=\"Y" << f << "\", fillcolor=\"" << fondo << "\"];\n";
     }
 
     // Celdas: coloreadas si existe el píxel, blancas si están vacías
@@ -213,10 +210,73 @@ std::string MatrizDispersa::generarDot(const std::string& titulo) const {
             NodoPixel* p = obtener(f, c);
             std::string color = "#ffffff"; // celda vacía en blanco
             if (p != nullptr) color = p->color;
-            dot << "  c" << f << "_" << c << " [label=\"\", fillcolor=\""
-                << color << "\", pos=" << posicion(c + 1, f + 1) << "];\n";
+            dot << "  " << nombreCelda(f, c) << " [fillcolor=\"" << color << "\"];\n";
         }
     }
+
+    // ---- Enlaces de la estructura (recorriendo la matriz) -------------------
+    // Los enlaces entre píxeles no deben mover los nodos (constraint=false):
+    // la cuadrícula la sostienen los bordes invisibles de abajo.
+    std::string restriccion = " [constraint=false]";
+
+    // Lista de cabeceras de columna y de fila
+    std::string anterior = "raiz";
+    for (NodoCabecera* c = columnas; c != nullptr; c = c->siguiente) {
+        dot << "  " << anterior << " -> col" << c->indice << ";\n";
+        anterior = "col" + std::to_string(c->indice);
+    }
+    anterior = "raiz";
+    for (NodoCabecera* f = filas; f != nullptr; f = f->siguiente) {
+        dot << "  " << anterior << " -> fil" << f->indice << ";\n";
+        anterior = "fil" + std::to_string(f->indice);
+    }
+
+    // Cada fila: cabecera -> primer píxel (acceso) -> derecha -> ...
+    for (NodoCabecera* f = filas; f != nullptr; f = f->siguiente) {
+        anterior = "fil" + std::to_string(f->indice);
+        for (NodoPixel* p = f->acceso; p != nullptr; p = p->derecha) {
+            dot << "  " << anterior << " -> " << nombreCelda(p->fila, p->columna) << restriccion << ";\n";
+            anterior = nombreCelda(p->fila, p->columna);
+        }
+    }
+
+    // Cada columna: cabecera -> primer píxel (acceso) -> abajo -> ...
+    for (NodoCabecera* c = columnas; c != nullptr; c = c->siguiente) {
+        anterior = "col" + std::to_string(c->indice);
+        for (NodoPixel* p = c->acceso; p != nullptr; p = p->abajo) {
+            dot << "  " << anterior << " -> " << nombreCelda(p->fila, p->columna) << restriccion << ";\n";
+            anterior = nombreCelda(p->fila, p->columna);
+        }
+    }
+
+    // ---- Alineación de la cuadrícula ------------------------------------------
+    // Como en el ejemplo del auxiliar: cada fila al mismo nivel (rank=same) y
+    // bordes invisibles con peso alto para que cada columna quede alineada.
+    dot << "  { rank=same; raiz;";
+    for (int c = 0; c <= mc; c++) dot << " col" << c << ";";
+    dot << " }\n";
+    for (int f = 0; f <= mf; f++) {
+        dot << "  { rank=same; fil" << f << ";";
+        for (int c = 0; c <= mc; c++) dot << " " << nombreCelda(f, c) << ";";
+        dot << " }\n";
+    }
+
+    std::string invisible = " [style=invis, dir=none, weight=100];\n";
+    dot << "  raiz -> fil0" << invisible;
+    for (int f = 0; f < mf; f++) dot << "  fil" << f << " -> fil" << (f + 1) << invisible;
+    for (int c = 0; c <= mc; c++) {
+        dot << "  col" << c << " -> " << nombreCelda(0, c) << invisible;
+        for (int f = 0; f < mf; f++) {
+            dot << "  " << nombreCelda(f, c) << " -> " << nombreCelda(f + 1, c) << invisible;
+        }
+    }
+    for (int f = 0; f <= mf; f++) {
+        dot << "  fil" << f << " -> " << nombreCelda(f, 0) << invisible;
+        for (int c = 0; c < mc; c++) {
+            dot << "  " << nombreCelda(f, c) << " -> " << nombreCelda(f, c + 1) << invisible;
+        }
+    }
+
     dot << "}\n";
     return dot.str();
 }
