@@ -10,15 +10,15 @@ en Graphviz.
 |---|---|
 | Compilador C++17 (g++ 9+, clang, MSVC 2019+) | Compilar |
 | CMake 3.16+ | Construir el proyecto |
-| Graphviz (`dot` y `neato` en el PATH) | Reportes |
+| Graphviz (`dot` en el PATH) | Reportes |
 | Navegador (Chrome, Edge o Firefox) | Interfaz |
 
 En Ubuntu/Debian: `sudo apt install build-essential cmake graphviz`.
 En Windows: Visual Studio 2019+ (o MinGW de MSYS2) con CMake, y Graphviz marcando
 "agregar al PATH".
 
-El servidor HTTP usa [cpp-httplib](https://github.com/yhirose/cpp-httplib) 0.18.3 (MIT), un
-solo archivo ya incluido en `src/web/libs/httplib.h`; no hay que instalar nada más.
+No se usan bibliotecas externas: el servidor HTTP está hecho a mano con los sockets del sistema
+operativo (`src/web/ServidorHttp.cpp`).
 
 ## Compilar y ejecutar
 
@@ -44,7 +44,7 @@ EDD_Fase1/
 │   ├── estructuras/   ArbolBST, ListaDeListas, MatrizDispersa, ArbolAVL (hechas desde cero)
 │   ├── modelos/       Usuario, Obra
 │   ├── utilidades/    Graphviz (DOT -> PNG), Json (lector mínimo propio)
-│   ├── web/           ServidorWeb (API HTTP en C++) y libs/httplib.h
+│   ├── web/           ServidorHttp (sockets) y ServidorWeb (rutas de la API)
 │   ├── Sistema.*      Fachada que conecta las estructuras (la GUI solo habla con esta clase)
 │   └── main.cpp
 ├── web/               Interfaz: index.html, app.js, estilos.css

@@ -3,6 +3,8 @@
 
 #include <string>
 
+using namespace std;
+
 class NodoArtista; // Definido en ListaDeListas.h
 
 /**
@@ -15,13 +17,13 @@ class NodoArtista; // Definido en ListaDeListas.h
 class Usuario {
 public:
     int id;
-    std::string nombre;
-    std::string correo;
-    std::string contrasena;
+    string nombre;
+    string correo;
+    string contrasena;
     NodoArtista* cartera; // Enlace BST -> Lista de Listas (puede ser nullptr)
 
-    Usuario(int id, const std::string& nombre, const std::string& correo,
-            const std::string& contrasena)
+    Usuario(int id, const string& nombre, const string& correo,
+            const string& contrasena)
         : id(id), nombre(nombre), correo(correo), contrasena(contrasena),
           cartera(nullptr) {}
 

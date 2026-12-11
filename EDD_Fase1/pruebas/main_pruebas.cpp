@@ -10,43 +10,45 @@
 #include "Sistema.h"
 #include "utilidades/Graphviz.h"
 
+using namespace std;
+
 static int fallos = 0;
 
-static void comprobar(bool condicion, const std::string& descripcion) {
+static void comprobar(bool condicion, const string& descripcion) {
     if (condicion) {
-        std::cout << "  [OK]    " << descripcion << "\n";
+        cout << "  [OK]    " << descripcion << "\n";
     } else {
-        std::cout << "  [FALLO] " << descripcion << "\n";
+        cout << "  [FALLO] " << descripcion << "\n";
         fallos++;
     }
 }
 
 int main() {
-    std::filesystem::create_directories("reportes"); // En un clon nuevo la carpeta puede no existir
+    filesystem::create_directories("reportes"); // En un clon nuevo la carpeta puede no existir
     Sistema sistema;
-    std::string errores;
+    string errores;
 
-    std::cout << "== BST: carga masiva ==\n";
+    cout << "== BST: carga masiva ==\n";
     int n = sistema.cargarUsuariosJson("datos/usuarios.json", errores);
-    comprobar(n == 7, "Se insertan 7 usuarios validos (" + std::to_string(n) + ")");
-    std::cout << "  Rechazados:\n" << errores;
+    comprobar(n == 7, "Se insertan 7 usuarios validos (" + to_string(n) + ")");
+    cout << "  Rechazados:\n" << errores;
     comprobar(sistema.registrarArtista(0, "Alejandra Gonzalez", "ale@example.com", "pw").empty(),
               "Registro autonomo con ID automatico");
     comprobar(sistema.usuarios().buscar(176) != nullptr, "ID automatico = 176");
     comprobar(!sistema.registrarArtista(0, "X", "ana@example.com", "pw").empty(),
               "Correo duplicado rechazado");
-    std::string errNeg;
+    string errNeg;
     comprobar(sistema.cargarUsuariosTexto(
                   R"([{"id":-5,"nombre":"Neg","correo":"neg@example.com","contrasena":"x"}])", errNeg) == 0,
               "Carga masiva rechaza ID negativo");
 
-    std::cout << "  Inorden:   " << sistema.usuarios().inorden() << "\n";
-    std::cout << "  Preorden:  " << sistema.usuarios().preorden() << "\n";
-    std::cout << "  Postorden: " << sistema.usuarios().postorden() << "\n";
+    cout << "  Inorden:   " << sistema.usuarios().inorden() << "\n";
+    cout << "  Preorden:  " << sistema.usuarios().preorden() << "\n";
+    cout << "  Postorden: " << sistema.usuarios().postorden() << "\n";
 
-    std::cout << "== Sesion ==\n";
+    cout << "== Sesion ==\n";
     Usuario* u = nullptr;
-    std::string err;
+    string err;
     comprobar(sistema.iniciarSesion("pixeladmin@pixelart.org", "VD2026", u, err) ==
                   Sistema::Rol::Administrador, "Login administrador");
     comprobar(sistema.iniciarSesion("jens@example.com", "12345", u, err) == Sistema::Rol::Artista &&
@@ -54,7 +56,7 @@ int main() {
     bool rechazado = sistema.iniciarSesion("jens@example.com", "mala", u, err) == Sistema::Rol::Ninguno;
     comprobar(rechazado, "Contrasena incorrecta rechazada: " + err);
 
-    std::cout << "== Lista de listas + Matriz dispersa ==\n";
+    cout << "== Lista de listas + Matriz dispersa ==\n";
     Obra* corazon = sistema.crearObra(100, "Corazon");
     comprobar(sistema.cargarLienzoJson(corazon, "datos/lienzo_corazon.json").empty(),
               "Carga de lienzo por capas");
@@ -69,7 +71,7 @@ int main() {
     sistema.exportarLienzoJson(corazon, "datos/exportado_corazon.json");
 
     // Validaciones del lienzo: si el archivo tiene un error, la obra no entra a la cartera
-    std::string errLienzo;
+    string errLienzo;
     bool fallo = !sistema.importarObra(
         100, "X", R"([{"id_capa":1,"pixeles":[{"fila":0,"columna":0,"color":"rojo"}]}])", errLienzo);
     comprobar(fallo, "Color invalido rechazado: " + errLienzo);
@@ -92,27 +94,27 @@ int main() {
     NodoArtista* primero = sistema.carteras().primero();
     comprobar(primero->anterior->siguiente == primero, "La cabecera es circular");
 
-    std::cout << "== AVL: bitacora ==\n";
+    cout << "== AVL: bitacora ==\n";
     // Se evalúan en orden ascendente para forzar rotaciones
     for (int id = 1; id <= 12; id++) sistema.evaluarObra(id, id % 4 != 0);
     comprobar(sistema.bitacora().cantidad() == 12, "12 obras evaluadas en el AVL");
     comprobar(sistema.bitacora().alturaArbol() == 4, "Altura balanceada = 4 (" +
-              std::to_string(sistema.bitacora().alturaArbol()) + ")");
+              to_string(sistema.bitacora().alturaArbol()) + ")");
     comprobar(sistema.carteras().buscarObra(4)->estado == EstadoObra::Rechazado,
               "La obra rechazada sigue en la lista con su estado");
     sistema.evaluarObra(4, true);
     comprobar(sistema.bitacora().cantidad() == 12 && sistema.bitacora().buscar(4)->aprobada,
               "Re-evaluacion actualiza sin duplicar");
-    std::cout << "  Inorden AVL: " << sistema.bitacora().inorden() << "\n";
+    cout << "  Inorden AVL: " << sistema.bitacora().inorden() << "\n";
 
-    std::cout << "== Eliminar usuario ==\n";
+    cout << "== Eliminar usuario ==\n";
     comprobar(sistema.eliminarUsuario(100).empty(), "Eliminar raiz del BST (ID 100)");
     comprobar(sistema.usuarios().buscar(100) == nullptr && sistema.carteras().buscarArtista(100) == nullptr,
               "Se borra del BST y de la lista de listas");
     comprobar(sistema.bitacora().buscar(1) != nullptr, "El historial del AVL se conserva");
-    std::cout << "  Inorden tras eliminar: " << sistema.usuarios().inorden() << "\n";
+    cout << "  Inorden tras eliminar: " << sistema.usuarios().inorden() << "\n";
 
-    std::cout << "== Reportes Graphviz ==\n";
+    cout << "== Reportes Graphviz ==\n";
     Obra* paisaje = sistema.crearObra(50, "Corazon 2");
     sistema.cargarLienzoJson(paisaje, "datos/lienzo_corazon.json");
     comprobar(Graphviz::exportar(sistema.usuarios().generarDot(), "reportes/bst"), "reportes/bst.png");
@@ -125,9 +127,9 @@ int main() {
                                  "dot"), "reportes/matriz.png");
 
     if (fallos == 0) {
-        std::cout << "\nTodas las pruebas pasaron.\n";
+        cout << "\nTodas las pruebas pasaron.\n";
         return 0;
     }
-    std::cout << "\nHubo fallos.\n";
+    cout << "\nHubo fallos.\n";
     return 1;
 }

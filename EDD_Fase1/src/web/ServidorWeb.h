@@ -2,31 +2,31 @@
 #define SERVIDOR_WEB_H
 
 #include <map>
-#include <mutex>
 #include <string>
 
 #include "Sistema.h"
+#include "ServidorHttp.h"
 
-namespace httplib {
-class Server;
-struct Request;
-struct Response;
-}
+using namespace std;
 
 /**
- * Servidor HTTP local que expone el Sistema como una API JSON y sirve la
- * interfaz web (carpeta web/). Toda la lógica y las estructuras siguen en
- * C++; el navegador solo dibuja la interfaz y llama a la API.
+ * Aplicación web: recibe las peticiones del navegador (por medio de
+ * ServidorHttp), las atiende con el Sistema y sirve la interfaz (carpeta web/).
+ * Toda la lógica y las estructuras siguen en C++; el navegador solo dibuja
+ * la interfaz y llama a la API.
  *
- * El mapa de sesiones y el mutex son auxiliares del servidor, no forman
- * parte de las estructuras evaluadas.
+ * El mapa de sesiones es un auxiliar del servidor, no forma parte de las
+ * estructuras evaluadas.
  */
-class ServidorWeb {
+class ServidorWeb : public ManejadorHttp {
 public:
     explicit ServidorWeb(Sistema& sistema);
 
-    /** Bloquea hasta que el servidor se detenga. Devuelve false si no pudo abrir el puerto. */
-    bool iniciar(const std::string& host, int puerto, const std::string& carpetaWeb);
+    /** Bloquea hasta que se cierre el programa. Devuelve false si no pudo abrir el puerto. */
+    bool iniciar(int puerto, const string& carpetaWeb);
+
+    /** Decide qué función atiende la petición según el método y la ruta. */
+    void atender(const Peticion& peticion, Respuesta& respuesta) override;
 
 private:
     struct Sesion {
@@ -34,45 +34,37 @@ private:
         int idUsuario; // 0 para el administrador
     };
 
-    /**
-     * httplib solo acepta funciones normales como rutas. Cada ruta es una
-     * función static de la clase, y llega a los datos del servidor por medio
-     * de este puntero (se asigna en iniciar()).
-     */
-    static ServidorWeb* activo;
-
     Sistema& sistema;
-    std::mutex candado; // httplib atiende peticiones en varios hilos
-    std::map<std::string, Sesion> sesiones;
-
-    void registrarRutas(httplib::Server& srv);
+    string carpetaWeb;
+    map<string, Sesion> sesiones;
 
     /** Devuelve la sesión del token de la petición o nullptr (y responde 401). */
-    const Sesion* sesionDe(const httplib::Request& req, httplib::Response& res);
-    const Sesion* exigirAdmin(const httplib::Request& req, httplib::Response& res);
-    const Sesion* exigirArtista(const httplib::Request& req, httplib::Response& res);
+    const Sesion* sesionDe(const Peticion& req, Respuesta& res);
+    const Sesion* exigirAdmin(const Peticion& req, Respuesta& res);
+    const Sesion* exigirArtista(const Peticion& req, Respuesta& res);
 
     /** Busca una obra que la sesión pueda ver (admin: cualquiera; artista: las suyas). */
-    Obra* obraPermitida(const Sesion& s, int idObra, httplib::Response& res);
+    Obra* obraPermitida(const Sesion& s, int idObra, Respuesta& res);
 
-    std::string nuevoToken();
+    string nuevoToken();
 
     // --- Rutas (una función por cada dirección de la API) ----------------
-    static void rutaLogin(const httplib::Request& req, httplib::Response& res);
-    static void rutaLogout(const httplib::Request& req, httplib::Response& res);
-    static void rutaRegistro(const httplib::Request& req, httplib::Response& res);
-    static void rutaListarUsuarios(const httplib::Request& req, httplib::Response& res);
-    static void rutaBuscarUsuario(const httplib::Request& req, httplib::Response& res);
-    static void rutaEliminarUsuario(const httplib::Request& req, httplib::Response& res);
-    static void rutaCargaMasiva(const httplib::Request& req, httplib::Response& res);
-    static void rutaListarObras(const httplib::Request& req, httplib::Response& res);
-    static void rutaImportarObra(const httplib::Request& req, httplib::Response& res);
-    static void rutaEliminarObra(const httplib::Request& req, httplib::Response& res);
-    static void rutaExportarObra(const httplib::Request& req, httplib::Response& res);
-    static void rutaEvaluarObra(const httplib::Request& req, httplib::Response& res);
-    static void rutaRecorridos(const httplib::Request& req, httplib::Response& res);
-    static void rutaReporte(const httplib::Request& req, httplib::Response& res);
-    static void rutaDescargarReporte(const httplib::Request& req, httplib::Response& res);
+    void rutaLogin(const Peticion& req, Respuesta& res);
+    void rutaLogout(const Peticion& req, Respuesta& res);
+    void rutaRegistro(const Peticion& req, Respuesta& res);
+    void rutaListarUsuarios(const Peticion& req, Respuesta& res);
+    void rutaBuscarUsuario(const Peticion& req, Respuesta& res, const string& idTexto);
+    void rutaEliminarUsuario(const Peticion& req, Respuesta& res, const string& idTexto);
+    void rutaCargaMasiva(const Peticion& req, Respuesta& res);
+    void rutaListarObras(const Peticion& req, Respuesta& res);
+    void rutaImportarObra(const Peticion& req, Respuesta& res);
+    void rutaEliminarObra(const Peticion& req, Respuesta& res, const string& idTexto);
+    void rutaExportarObra(const Peticion& req, Respuesta& res, const string& idTexto);
+    void rutaEvaluarObra(const Peticion& req, Respuesta& res, const string& idTexto);
+    void rutaRecorridos(const Peticion& req, Respuesta& res);
+    void rutaReporte(const Peticion& req, Respuesta& res, const string& tipo);
+    void rutaDescargarReporte(Respuesta& res, const string& archivo);
+    void rutaArchivoWeb(const Peticion& req, Respuesta& res);
 };
 
 #endif

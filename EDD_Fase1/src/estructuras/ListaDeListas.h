@@ -4,6 +4,8 @@
 #include <string>
 #include "../modelos/Obra.h"
 
+using namespace std;
+
 /** Nodo de la lista interna (doblemente enlazada, NO circular): una obra. */
 class NodoObra {
 public:
@@ -22,14 +24,14 @@ public:
 class NodoArtista {
 public:
     int idArtista;
-    std::string nombre;
+    string nombre;
     NodoArtista* siguiente;
     NodoArtista* anterior;
     NodoObra* primeraObra;
     NodoObra* ultimaObra;
     int cantidadObras;
 
-    NodoArtista(int idArtista, const std::string& nombre)
+    NodoArtista(int idArtista, const string& nombre)
         : idArtista(idArtista), nombre(nombre), siguiente(this), anterior(this),
           primeraObra(nullptr), ultimaObra(nullptr), cantidadObras(0) {}
     ~NodoArtista();
@@ -55,7 +57,7 @@ public:
     ListaDeListas& operator=(const ListaDeListas&) = delete;
 
     /** Agrega un artista al final de la cabecera. Si ya existe, lo devuelve. */
-    NodoArtista* agregarArtista(int idArtista, const std::string& nombre);
+    NodoArtista* agregarArtista(int idArtista, const string& nombre);
     NodoArtista* buscarArtista(int idArtista) const;
     /** Elimina al artista y libera todas sus obras. */
     bool eliminarArtista(int idArtista);
@@ -68,15 +70,15 @@ public:
     bool estaVacia() const { return cabeza == nullptr; }
 
     /** DOT con todas las carteras (vista del administrador). */
-    std::string generarDot() const;
+    string generarDot() const;
     /** DOT solo con la cartera de un artista (vista del artista). */
-    std::string generarDotArtista(int idArtista) const;
+    string generarDotArtista(int idArtista) const;
 
 private:
     NodoArtista* cabeza; // nullptr si está vacía; cabeza->anterior es el último
     int totalArtistas;
 
-    static std::string dotArtistaYObras(const NodoArtista* a);
+    static string dotArtistaYObras(const NodoArtista* a);
 };
 
 #endif

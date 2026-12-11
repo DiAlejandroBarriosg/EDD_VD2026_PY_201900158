@@ -40,7 +40,7 @@ Tiene dos roles:
   (Matriz Dispersa) en formato JSON.
 
 Las cuatro estructuras se implementaron desde cero con punteros y memoria dinámica, sin
-contenedores de la STL (solo `std::string`). Todos los reportes se generan con Graphviz desde el
+contenedores de la STL (solo `string`). Todos los archivos usan `using namespace std;`. Todos los reportes se generan con Graphviz desde el
 código C++.
 
 ## 2. Requisitos y compilación
@@ -50,12 +50,10 @@ código C++.
 | Compilador C++ | C++17 (g++ 9+, clang o MSVC 2019+) | Compilar |
 | CMake | 3.16 o superior | Construcción |
 | Navegador | Chrome, Edge o Firefox recientes | Interfaz |
-| Graphviz | `dot` y `neato` en el PATH | Reportes |
+| Graphviz | `dot` en el PATH | Reportes |
 
-No hay que instalar nada más: el servidor HTTP usa
-[cpp-httplib](https://github.com/yhirose/cpp-httplib) 0.18.3, una biblioteca de un solo archivo
-(licencia MIT) incluida en `src/web/libs/httplib.h`. Solo se usa para el protocolo HTTP; las
-estructuras de datos no dependen de ella.
+No se usan bibliotecas externas. El servidor HTTP está hecho a mano con los sockets del sistema
+operativo (`src/web/ServidorHttp.cpp`): winsock2 en Windows y sockets POSIX en Linux/macOS.
 
 ```bash
 cd EDD_Fase1
@@ -70,9 +68,9 @@ cmake --build build
 
 | Objetivo | Tipo | Contenido |
 |---|---|---|
-| `pixelcanvas_core` | Biblioteca estática | Estructuras, utilidades y `Sistema` (sin interfaz) |
+| `pixelcanvas_core` | Biblioteca estática (código propio) | Estructuras, utilidades y `Sistema` (sin interfaz) |
 | `pruebas_estructuras` | Ejecutable de consola | `pruebas/main_pruebas.cpp` |
-| `PixelCanvasPro` | Servidor web | `src/main.cpp` y `src/web/ServidorWeb.cpp`; sirve la carpeta `web/` |
+| `PixelCanvasPro` | Servidor web | `src/main.cpp`, `src/web/ServidorHttp.cpp` y `src/web/ServidorWeb.cpp`; sirve la carpeta `web/` |
 
 **Windows sin CMake (MSYS2 UCRT64).** Con el `g++` de MSYS2 en el PATH
 (`C:\msys64\ucrt64\bin`) se puede compilar directamente desde PowerShell, en la carpeta
@@ -80,22 +78,23 @@ cmake --build build
 
 ```powershell
 mkdir build -Force
-g++ -std=c++17 -Isrc -D_WIN32_WINNT=0x0A00 src/main.cpp src/Sistema.cpp src/estructuras/ArbolBST.cpp src/estructuras/ArbolAVL.cpp src/estructuras/ListaDeListas.cpp src/estructuras/MatrizDispersa.cpp src/utilidades/Graphviz.cpp src/utilidades/Json.cpp src/web/ServidorWeb.cpp -o build/PixelCanvasPro.exe -lws2_32
+g++ -std=c++17 -Isrc src/main.cpp src/Sistema.cpp src/estructuras/ArbolBST.cpp src/estructuras/ArbolAVL.cpp src/estructuras/ListaDeListas.cpp src/estructuras/MatrizDispersa.cpp src/utilidades/Graphviz.cpp src/utilidades/Json.cpp src/web/ServidorHttp.cpp src/web/ServidorWeb.cpp -o build/PixelCanvasPro.exe -lws2_32
 .\build\PixelCanvasPro.exe
 ```
 
-`-lws2_32` enlaza la biblioteca de sockets de Windows que necesita cpp-httplib, y
-`-D_WIN32_WINNT=0x0A00` indica que el programa es para Windows 10 o superior.
+`-lws2_32` enlaza los sockets de Windows (winsock2), que vienen con el sistema operativo y usa
+`ServidorHttp.cpp`. En Linux/macOS no hace falta.
 
 Los programas deben ejecutarse **desde la carpeta `EDD_Fase1`** porque usan las rutas relativas
-`web/`, `datos/` y `reportes/`. En Windows con MinGW se necesita una versión reciente (MSYS2) por
-los requisitos de sockets de cpp-httplib; con Visual Studio no hay que hacer nada especial.
+`web/`, `datos/` y `reportes/`.
 
 ## 3. Arquitectura
 
 ```
       Navegador: web/index.html · web/app.js · web/estilos.css
                          │  HTTP + JSON (fetch)
+                    ServidorHttp     (C++: sockets, lee peticiones y envía respuestas)
+                         │
                     ServidorWeb      (C++: rutas /api/..., sesiones, Graphviz → SVG)
                          │
                       Sistema        (fachada: reglas de negocio y validaciones)
@@ -116,7 +115,7 @@ EDD_Fase1/
 │   ├── estructuras/   ArbolBST, ListaDeListas, MatrizDispersa, ArbolAVL
 │   ├── modelos/       Usuario.h, Obra.h
 │   ├── utilidades/    Graphviz, Json
-│   ├── web/           ServidorWeb (API HTTP) y libs/httplib.h
+│   ├── web/           ServidorHttp (sockets) y ServidorWeb (rutas de la API)
 │   ├── Sistema.h/.cpp
 │   └── main.cpp
 ├── web/               index.html, app.js, estilos.css (interfaz)
@@ -161,9 +160,9 @@ Principios de diseño:
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `id` | `int` | Llave del BST, única |
-| `nombre` | `std::string` | Nombre del artista |
-| `correo` | `std::string` | Único; se usa para iniciar sesión |
-| `contrasena` | `std::string` | Texto plano (ver decisión 11) |
+| `nombre` | `string` | Nombre del artista |
+| `correo` | `string` | Único; se usa para iniciar sesión |
+| `contrasena` | `string` | Texto plano (ver decisión 11) |
 | `cartera` | `NodoArtista*` | Enlace a su cartera en la Lista de Listas |
 
 **`Obra`** (`src/modelos/Obra.h`)
@@ -171,7 +170,7 @@ Principios de diseño:
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `id` | `int` | Autoincremental global; se muestra como `ART-001` |
-| `titulo` | `std::string` | Nombre de la obra |
+| `titulo` | `string` | Nombre de la obra |
 | `idArtista` | `int` | Dueño de la obra |
 | `estado` | `EstadoObra` | `Pendiente`, `Aceptado` o `Rechazado` |
 | `lienzo` | `MatrizDispersa*` | Lienzo de la obra, creado en el constructor |
@@ -302,7 +301,7 @@ Cada rotación actualiza las alturas de los dos nodos que mueve (`actualizarAltu
 ## 9. Fachada Sistema y flujos principales
 
 `src/Sistema.h/.cpp` contiene las reglas de negocio. Los métodos que pueden fallar devuelven un
-`std::string` con el mensaje de error; una cadena vacía significa éxito.
+`string` con el mensaje de error; una cadena vacía significa éxito.
 
 | Método | Estructuras | Qué hace |
 |---|---|---|
@@ -328,8 +327,8 @@ Cada rotación actualiza las alturas de los dos nodos que mueve (`actualizarAltu
 ## 10. Archivos JSON
 
 `src/utilidades/Json.h/.cpp` es un lector JSON mínimo escrito para el proyecto. No forma parte
-de las estructuras evaluadas, por eso usa `std::vector` internamente. Lanza
-`std::runtime_error` con el motivo del error (por ejemplo, `Falta el campo "correo"`), que
+de las estructuras evaluadas, por eso usa `vector` internamente. Lanza
+`runtime_error` con el motivo del error (por ejemplo, `Falta el campo "correo"`), que
 `Sistema` convierte en mensajes para el usuario.
 
 **Carga masiva de usuarios** (ejemplo: `datos/usuarios.json`):
@@ -368,7 +367,7 @@ demostrar el manejo de errores (se insertan 7 de 9 registros).
 |---|---|
 | `escaparHtml(texto)` | Escapa `&`, `<`, `>` y `"` para etiquetas HTML de Graphviz |
 | `guardarDot(contenido, ruta)` | Escribe el archivo `.dot` |
-| `renderizar(dot, salida, motor, formato)` | Ejecuta `dot` o `neato` con `std::system` |
+| `renderizar(dot, salida, motor, formato)` | Ejecuta `dot` o `neato` con `system` |
 | `exportar(contenido, rutaBase, motor)` | Guarda el `.dot` y genera el `.png` en un paso |
 
 La ruta `GET /api/reportes/<tipo>` del servidor llama a `exportar` (genera `.dot` y `.png`) y
@@ -386,23 +385,26 @@ mensaje de error y el `.dot` queda guardado.
 
 ## 12. Interfaz web
 
-### 12.1 Servidor (`src/web/ServidorWeb.h/.cpp`)
+### 12.1 Servidor (`src/web/ServidorHttp.h/.cpp` y `src/web/ServidorWeb.h/.cpp`)
 
-`ServidorWeb` registra las rutas de la API sobre `httplib::Server`, sirve la carpeta `web/` como
-archivos estáticos y escucha solo en `127.0.0.1` (no se expone a la red).
+El servidor HTTP está hecho a mano, sin bibliotecas externas, en dos partes:
 
-- **Rutas.** Cada dirección de la API es una función `static` de la clase (`rutaLogin`,
-  `rutaRegistro`, `rutaReporte`, etc.), porque httplib solo acepta funciones normales. Esas
-  funciones llegan al `Sistema` por medio del puntero `ServidorWeb::activo`, que se asigna al
-  iniciar el servidor. `registrarRutas` asocia cada dirección con su función.
+- **`ServidorHttp`** maneja los sockets: abre el puerto solo en `127.0.0.1` (no se expone a la
+  red), acepta cada conexión, lee la petición (primera línea, encabezados `Content-Length` y
+  `X-Token`, y el cuerpo), llama al manejador y envía la respuesta con `Connection: close`.
+  Atiende una petición a la vez. En Windows usa winsock2 y en Linux/macOS sockets POSIX
+  (`#ifdef _WIN32`).
+- **`ServidorWeb`** hereda de la clase abstracta `ManejadorHttp` e implementa `atender()`: separa
+  la ruta en partes (`/api/obras/5/evaluar` → `api`, `obras`, `5`, `evaluar`) y llama a la
+  función que corresponde (`rutaLogin`, `rutaImportarObra`, `rutaReporte`, etc.). Lo que no
+  empieza con `/api/` se sirve como archivo de la carpeta `web/`; no se permite `..` en la ruta.
 
 - **Sesiones.** Al iniciar sesión se genera un token aleatorio que el navegador envía en el
   encabezado `X-Token`. El servidor guarda `token → {rol, idUsuario}`. Cada ruta valida el rol:
   las de administrador responden 403 a un artista, y un artista solo puede ver o modificar sus
   propias obras. Si el administrador elimina a un artista, su sesión deja de valer.
-- **Concurrencia.** httplib atiende peticiones en varios hilos; cada ruta empieza con
-  `std::lock_guard<std::mutex> lock(activo->candado);` antes de tocar el `Sistema`, porque las
-  estructuras no son seguras entre hilos. El candado se libera solo al terminar la función.
+- **Una petición a la vez.** Como `ServidorHttp` atiende las peticiones en orden, nunca hay dos
+  funciones modificando las estructuras al mismo tiempo, y no hacen falta hilos ni candados.
 - Las respuestas son JSON (`{"ok": true, ...}` o `{"ok": false, "error": "..."}`), escritas a
   mano con una función que escapa el texto.
 

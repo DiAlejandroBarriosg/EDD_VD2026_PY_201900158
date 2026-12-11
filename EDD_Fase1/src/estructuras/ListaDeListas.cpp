@@ -3,6 +3,8 @@
 
 #include <sstream>
 
+using namespace std;
+
 // ---------------------------------------------------------------------------
 // NodoArtista (lista interna)
 // ---------------------------------------------------------------------------
@@ -65,7 +67,7 @@ ListaDeListas::~ListaDeListas() {
     }
 }
 
-NodoArtista* ListaDeListas::agregarArtista(int idArtista, const std::string& nombre) {
+NodoArtista* ListaDeListas::agregarArtista(int idArtista, const string& nombre) {
     if (NodoArtista* existente = buscarArtista(idArtista)) return existente;
 
     NodoArtista* nuevo = new NodoArtista(idArtista, nombre);
@@ -129,7 +131,7 @@ const char* ENCABEZADO =
     "  node [shape=box, style=\"rounded,filled\", fontname=\"Helvetica\"];\n"
     "  edge [color=\"#3b6ea5\", dir=both, arrowsize=0.7, fontname=\"Helvetica\"];\n";
 
-std::string colorEstado(EstadoObra e) {
+string colorEstado(EstadoObra e) {
     switch (e) {
         case EstadoObra::Aceptado:  return "#c8e6c9";
         case EstadoObra::Rechazado: return "#ffcdd2";
@@ -139,15 +141,15 @@ std::string colorEstado(EstadoObra e) {
 } // namespace
 
 /** Nodo del artista + su columna de obras (enlaces dobles). */
-std::string ListaDeListas::dotArtistaYObras(const NodoArtista* a) {
-    std::ostringstream dot;
-    std::string idA = "A" + std::to_string(a->idArtista);
+string ListaDeListas::dotArtistaYObras(const NodoArtista* a) {
+    ostringstream dot;
+    string idA = "A" + to_string(a->idArtista);
     dot << "  " << idA << " [label=\"Artista:\\n" << Graphviz::escaparHtml(a->nombre)
         << "\\n(ID " << a->idArtista << ")\", fillcolor=\"#ffd27f\"];\n";
 
-    std::string anterior = idA;
+    string anterior = idA;
     for (NodoObra* n = a->primeraObra; n; n = n->siguiente) {
-        std::string idO = "O" + std::to_string(n->obra->id);
+        string idO = "O" + to_string(n->obra->id);
         dot << "  " << idO << " [label=\"Obra: " << Graphviz::escaparHtml(n->obra->titulo)
             << "\\n" << n->obra->codigo() << " - " << estadoATexto(n->obra->estado)
             << "\", fillcolor=\"" << colorEstado(n->obra->estado) << "\"];\n";
@@ -159,8 +161,8 @@ std::string ListaDeListas::dotArtistaYObras(const NodoArtista* a) {
     return dot.str();
 }
 
-std::string ListaDeListas::generarDot() const {
-    std::ostringstream dot;
+string ListaDeListas::generarDot() const {
+    ostringstream dot;
     dot << "digraph ListaDeListas {\n"
         << "  label=\"Lista de Listas (Cabecera Circular Doblemente Enlazada e\\n"
            "Interna Doblemente Enlazada)\";\n"
@@ -172,7 +174,7 @@ std::string ListaDeListas::generarDot() const {
     }
 
     NodoArtista* actual = cabeza;
-    std::ostringstream fila;
+    ostringstream fila;
     fila << "  { rank=same; ";
     do {
         dot << dotArtistaYObras(actual);
@@ -197,8 +199,8 @@ std::string ListaDeListas::generarDot() const {
     return dot.str();
 }
 
-std::string ListaDeListas::generarDotArtista(int idArtista) const {
-    std::ostringstream dot;
+string ListaDeListas::generarDotArtista(int idArtista) const {
+    ostringstream dot;
     NodoArtista* a = buscarArtista(idArtista);
     dot << "digraph Cartera {\n"
         << "  label=\"Cartera de obras\";\n" << ENCABEZADO;

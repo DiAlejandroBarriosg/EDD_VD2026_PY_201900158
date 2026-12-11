@@ -4,30 +4,37 @@
 #include <fstream>
 #include <vector>
 
-const std::string Sistema::CORREO_ADMIN = "pixeladmin@pixelart.org";
-const std::string Sistema::CONTRASENA_ADMIN = "VD2026";
+using namespace std;
+
+const string Sistema::CORREO_ADMIN = "pixeladmin@pixelart.org";
+const string Sistema::CONTRASENA_ADMIN = "VD2026";
 
 Sistema::Sistema() : siguienteIdUsuario(1), siguienteIdObra(1) {}
 
 /** Acepta solo "#RRGGBB" (6 dígitos hexadecimales). Evita texto extraño dentro del DOT. */
-bool Sistema::colorValido(const std::string& color) {
-    if (color.size() != 7 || color[0] != '#') return false;
+bool Sistema::colorValido(const string& color) {
+    if (color.size() != 7) return false; // "#" + 6 caracteres
+    if (color[0] != '#') return false;
+
+    // Cada uno de los 6 caracteres debe ser 0-9, a-f o A-F
     for (size_t i = 1; i < color.size(); i++) {
         char c = color[i];
-        bool hex = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
-        if (!hex) return false;
+        bool esDigito = c >= '0' && c <= '9';
+        bool esLetraMinuscula = c >= 'a' && c <= 'f';
+        bool esLetraMayuscula = c >= 'A' && c <= 'F';
+        if (!esDigito && !esLetraMinuscula && !esLetraMayuscula) return false;
     }
     return true;
 }
 
-bool Sistema::correoValido(const std::string& correo) {
+bool Sistema::correoValido(const string& correo) {
     size_t arroba = correo.find('@');
-    return arroba != std::string::npos && arroba > 0 &&
-           correo.find('.', arroba) != std::string::npos && correo.back() != '.';
+    return arroba != string::npos && arroba > 0 &&
+           correo.find('.', arroba) != string::npos && correo.back() != '.';
 }
 
-Sistema::Rol Sistema::iniciarSesion(const std::string& correo, const std::string& contrasena,
-                                    Usuario*& usuario, std::string& error) {
+Sistema::Rol Sistema::iniciarSesion(const string& correo, const string& contrasena,
+                                    Usuario*& usuario, string& error) {
     usuario = nullptr;
     if (correo == CORREO_ADMIN) {
         if (contrasena == CONTRASENA_ADMIN) return Rol::Administrador;
@@ -41,15 +48,15 @@ Sistema::Rol Sistema::iniciarSesion(const std::string& correo, const std::string
     return Rol::Artista;
 }
 
-std::string Sistema::registrarArtista(int id, const std::string& nombre,
-                                      const std::string& correo, const std::string& contrasena) {
+string Sistema::registrarArtista(int id, const string& nombre,
+                                      const string& correo, const string& contrasena) {
     if (nombre.empty() || correo.empty() || contrasena.empty())
         return "Nombre, correo y contrasena son obligatorios.";
     if (!correoValido(correo)) return "El correo \"" + correo + "\" no es valido.";
     if (correo == CORREO_ADMIN || bst.buscarPorCorreo(correo))
         return "El correo \"" + correo + "\" ya esta registrado.";
     if (id <= 0) id = siguienteIdUsuario;
-    if (bst.buscar(id)) return "El ID " + std::to_string(id) + " ya existe.";
+    if (bst.buscar(id)) return "El ID " + to_string(id) + " ya existe.";
 
     Usuario* u = new Usuario(id, nombre, correo, contrasena);
     bst.insertar(u);
@@ -58,34 +65,34 @@ std::string Sistema::registrarArtista(int id, const std::string& nombre,
     return "";
 }
 
-std::string Sistema::eliminarUsuario(int id) {
-    if (!bst.buscar(id)) return "No existe el usuario con ID " + std::to_string(id) + ".";
+string Sistema::eliminarUsuario(int id) {
+    if (!bst.buscar(id)) return "No existe el usuario con ID " + to_string(id) + ".";
     lista.eliminarArtista(id); // Libera sus obras y lienzos
     bst.eliminar(id);          // Las entradas del AVL se conservan como historial
     return "";
 }
 
-int Sistema::cargarUsuariosJson(const std::string& ruta, std::string& errores) {
+int Sistema::cargarUsuariosJson(const string& ruta, string& errores) {
     errores.clear();
     try {
         return cargarUsuarios(Json::leerArchivo(ruta), errores);
-    } catch (const std::exception& e) {
+    } catch (const exception& e) {
         errores = e.what();
         return 0;
     }
 }
 
-int Sistema::cargarUsuariosTexto(const std::string& json, std::string& errores) {
+int Sistema::cargarUsuariosTexto(const string& json, string& errores) {
     errores.clear();
     try {
         return cargarUsuarios(Json::parsear(json), errores);
-    } catch (const std::exception& e) {
+    } catch (const exception& e) {
         errores = e.what();
         return 0;
     }
 }
 
-int Sistema::cargarUsuarios(const JsonValor& raiz, std::string& errores) {
+int Sistema::cargarUsuarios(const JsonValor& raiz, string& errores) {
     if (!raiz.esArreglo()) { errores = "El archivo debe contener un arreglo de usuarios."; return 0; }
 
     int insertados = 0;
@@ -93,21 +100,21 @@ int Sistema::cargarUsuarios(const JsonValor& raiz, std::string& errores) {
         const JsonValor& item = raiz.elementos[i];
         try {
             int id = item.enteroDe("id");
-            std::string err;
+            string err;
             // En la carga masiva el ID viene del archivo: no se asigna uno automático
             if (id <= 0) err = "El ID debe ser un entero positivo.";
             else err = registrarArtista(id, item.cadenaDe("nombre"), item.cadenaDe("correo"),
                                         item.cadenaDe("contrasena"));
             if (err.empty()) insertados++;
-            else errores += "Registro " + std::to_string(i + 1) + ": " + err + "\n";
-        } catch (const std::exception& e) {
-            errores += "Registro " + std::to_string(i + 1) + ": " + e.what() + "\n";
+            else errores += "Registro " + to_string(i + 1) + ": " + err + "\n";
+        } catch (const exception& e) {
+            errores += "Registro " + to_string(i + 1) + ": " + e.what() + "\n";
         }
     }
     return insertados;
 }
 
-Obra* Sistema::crearObra(int idArtista, const std::string& titulo) {
+Obra* Sistema::crearObra(int idArtista, const string& titulo) {
     Usuario* u = bst.buscar(idArtista);
     if (!u || titulo.empty()) return nullptr;
     if (!u->cartera) u->cartera = lista.agregarArtista(u->id, u->nombre);
@@ -116,8 +123,8 @@ Obra* Sistema::crearObra(int idArtista, const std::string& titulo) {
     return obra;
 }
 
-Obra* Sistema::importarObra(int idArtista, const std::string& titulo, const std::string& json,
-                            std::string& error) {
+Obra* Sistema::importarObra(int idArtista, const string& titulo, const string& json,
+                            string& error) {
     Usuario* u = bst.buscar(idArtista);
     if (!u || titulo.empty()) { error = "Artista o titulo invalido."; return nullptr; }
 
@@ -132,30 +139,30 @@ Obra* Sistema::importarObra(int idArtista, const std::string& titulo, const std:
     return obra;
 }
 
-std::string Sistema::cargarLienzoJson(Obra* obra, const std::string& ruta) {
+string Sistema::cargarLienzoJson(Obra* obra, const string& ruta) {
     if (!obra) return "Obra invalida.";
     try {
         return cargarLienzo(obra, Json::leerArchivo(ruta));
-    } catch (const std::exception& e) {
+    } catch (const exception& e) {
         return e.what();
     }
 }
 
-std::string Sistema::cargarLienzoTexto(Obra* obra, const std::string& json) {
+string Sistema::cargarLienzoTexto(Obra* obra, const string& json) {
     if (!obra) return "Obra invalida.";
     try {
         return cargarLienzo(obra, Json::parsear(json));
-    } catch (const std::exception& e) {
+    } catch (const exception& e) {
         return e.what();
     }
 }
 
-std::string Sistema::cargarLienzo(Obra* obra, const JsonValor& raiz) {
+string Sistema::cargarLienzo(Obra* obra, const JsonValor& raiz) {
     try {
         if (!raiz.esArreglo()) return "El archivo debe contener un arreglo de capas.";
 
         // Se aplican las capas en orden de id_capa: la mayor queda encima
-        std::vector<const JsonValor*> capas;
+        vector<const JsonValor*> capas;
         for (const JsonValor& c : raiz.elementos) {
             c.enteroDe("id_capa"); // valida que exista
             capas.push_back(&c);
@@ -186,8 +193,8 @@ std::string Sistema::cargarLienzo(Obra* obra, const JsonValor& raiz) {
                 // Tope para que el reporte (que dibuja también las celdas vacías) no congele Graphviz
                 if (fila >= MAX_COORDENADA || columna >= MAX_COORDENADA)
                     return "Coordenada fuera del lienzo: fila y columna deben ser menores a " +
-                           std::to_string(MAX_COORDENADA) + ".";
-                std::string color = p.cadenaDe("color");
+                           to_string(MAX_COORDENADA) + ".";
+                string color = p.cadenaDe("color");
                 if (!colorValido(color))
                     return "Color invalido \"" + color + "\": use el formato #RRGGBB.";
                 totalPixeles++;
@@ -197,22 +204,22 @@ std::string Sistema::cargarLienzo(Obra* obra, const JsonValor& raiz) {
         for (const JsonValor* capa : capas)
             for (const JsonValor& p : capa->campo("pixeles")->elementos)
                 obra->lienzo->insertar(p.enteroDe("fila"), p.enteroDe("columna"), p.cadenaDe("color"));
-    } catch (const std::exception& e) {
+    } catch (const exception& e) {
         return e.what();
     }
     return "";
 }
 
-std::string Sistema::lienzoATexto(const Obra* obra) const {
-    std::string out = "[\n  {\n    \"id_capa\": 1,\n    \"pixeles\": [";
+string Sistema::lienzoATexto(const Obra* obra) const {
+    string out = "[\n  {\n    \"id_capa\": 1,\n    \"pixeles\": [";
     bool primero = true;
     // Recorrido por las cabeceras de fila: solo se visitan los píxeles existentes
     for (const NodoCabecera* f = obra->lienzo->primeraFila(); f; f = f->siguiente) {
         for (const NodoPixel* p = f->acceso; p; p = p->derecha) {
             if (!primero) out += ","; // Coma entre píxeles, menos antes del primero
             out += "\n";
-            out += "      { \"fila\": " + std::to_string(p->fila) + ", \"columna\": " +
-                   std::to_string(p->columna) + ", \"color\": \"" + p->color + "\" }";
+            out += "      { \"fila\": " + to_string(p->fila) + ", \"columna\": " +
+                   to_string(p->columna) + ", \"color\": \"" + p->color + "\" }";
             primero = false;
         }
     }
@@ -220,15 +227,15 @@ std::string Sistema::lienzoATexto(const Obra* obra) const {
     return out;
 }
 
-std::string Sistema::exportarLienzoJson(const Obra* obra, const std::string& ruta) const {
+string Sistema::exportarLienzoJson(const Obra* obra, const string& ruta) const {
     if (!obra) return "Obra invalida.";
-    std::ofstream out(ruta);
+    ofstream out(ruta);
     if (!out) return "No se pudo escribir " + ruta;
     out << lienzoATexto(obra);
     return "";
 }
 
-std::string Sistema::eliminarObra(int idArtista, int idObra) {
+string Sistema::eliminarObra(int idArtista, int idObra) {
     NodoArtista* cartera = lista.buscarArtista(idArtista);
     if (cartera == nullptr) return "La obra no existe en su cartera.";
     Obra* obra = cartera->buscarObra(idObra);
@@ -239,7 +246,7 @@ std::string Sistema::eliminarObra(int idArtista, int idObra) {
     return "";
 }
 
-std::string Sistema::evaluarObra(int idObra, bool aprobar) {
+string Sistema::evaluarObra(int idObra, bool aprobar) {
     Obra* obra = lista.buscarObra(idObra);
     if (!obra) return "No existe la obra " + Obra::codigoObra(idObra) + ".";
     if (aprobar) {

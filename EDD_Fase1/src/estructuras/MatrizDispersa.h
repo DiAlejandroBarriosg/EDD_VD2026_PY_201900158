@@ -3,6 +3,8 @@
 
 #include <string>
 
+using namespace std;
+
 /**
  * Nodo interno de la matriz: un píxel coloreado.
  * Enlazado en cuatro direcciones (ortogonal).
@@ -11,13 +13,13 @@ class NodoPixel {
 public:
     int fila;
     int columna;
-    std::string color; // Formato "#RRGGBB"
+    string color; // Formato "#RRGGBB"
     NodoPixel* arriba;
     NodoPixel* abajo;
     NodoPixel* izquierda;
     NodoPixel* derecha;
 
-    NodoPixel(int fila, int columna, const std::string& color)
+    NodoPixel(int fila, int columna, const string& color)
         : fila(fila), columna(columna), color(color), arriba(nullptr),
           abajo(nullptr), izquierda(nullptr), derecha(nullptr) {}
 };
@@ -51,7 +53,7 @@ public:
     MatrizDispersa& operator=(const MatrizDispersa&) = delete;
 
     /** Inserta un píxel; si ya existe en (fila, columna) reemplaza el color. */
-    void insertar(int fila, int columna, const std::string& color);
+    void insertar(int fila, int columna, const string& color);
 
     /** Elimina el píxel en (fila, columna). Devuelve false si no existía. */
     bool eliminar(int fila, int columna);
@@ -76,7 +78,7 @@ public:
      * ortogonal (cabecera -> acceso -> derecha / abajo). Usar motor "dot",
      * igual que el ejemplo de matriz dispersa del laboratorio.
      */
-    std::string generarDot(const std::string& titulo = "Lienzo") const;
+    string generarDot(const string& titulo = "Lienzo") const;
 
 private:
     NodoCabecera* filas;    // Lista de cabeceras de fila, ordenada

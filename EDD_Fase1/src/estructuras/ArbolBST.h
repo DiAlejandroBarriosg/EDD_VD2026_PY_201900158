@@ -4,6 +4,8 @@
 #include <string>
 #include "../modelos/Usuario.h"
 
+using namespace std;
+
 class NodoBST {
 public:
     Usuario* usuario; // El árbol es dueño del usuario
@@ -30,7 +32,7 @@ public:
 
     Usuario* buscar(int id) const;
     /** Búsqueda por correo: recorrido completo O(n), se usa para el login. */
-    Usuario* buscarPorCorreo(const std::string& correo) const;
+    Usuario* buscarPorCorreo(const string& correo) const;
 
     /** Elimina y libera el usuario. Usa el sucesor inorden con dos hijos. */
     bool eliminar(int id);
@@ -39,19 +41,19 @@ public:
     bool estaVacio() const { return raiz == nullptr; }
 
     // Recorridos: devuelven "id - nombre" separados por " -> "
-    std::string preorden() const;
-    std::string inorden() const;
-    std::string postorden() const;
+    string preorden() const;
+    string inorden() const;
+    string postorden() const;
 
     /** Raíz del árbol (la usa el servidor para recorrerlo en inorden y llenar la tabla). */
     NodoBST* obtenerRaiz() const { return raiz; }
 
     /** Reporte con semáforo: 0-2 amarillo, 3-5 azul, 6+ verde. */
-    std::string generarDot() const;
+    string generarDot() const;
 
     /** Color del semáforo según la cantidad de obras. */
-    static std::string colorSemaforo(int obras);
-    static std::string nombreSemaforo(int obras);
+    static string colorSemaforo(int obras);
+    static string nombreSemaforo(int obras);
 
 private:
     NodoBST* raiz;
@@ -59,11 +61,11 @@ private:
 
     static void liberar(NodoBST* nodo);
     static NodoBST* eliminarRec(NodoBST* nodo, int id, bool& eliminado);
-    static Usuario* buscarCorreoRec(NodoBST* nodo, const std::string& correo);
-    static void preordenRec(NodoBST* n, std::string& s);
-    static void inordenRec(NodoBST* n, std::string& s);
-    static void postordenRec(NodoBST* n, std::string& s);
-    static void dotRec(NodoBST* n, std::string& s);
+    static Usuario* buscarCorreoRec(NodoBST* nodo, const string& correo);
+    static void preordenRec(NodoBST* n, string& s);
+    static void inordenRec(NodoBST* n, string& s);
+    static void postordenRec(NodoBST* n, string& s);
+    static void dotRec(NodoBST* n, string& s);
 };
 
 #endif

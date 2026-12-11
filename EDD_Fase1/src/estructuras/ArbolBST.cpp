@@ -2,6 +2,8 @@
 #include "ListaDeListas.h"
 #include "../utilidades/Graphviz.h"
 
+using namespace std;
+
 int Usuario::cantidadObras() const {
     if (cartera == nullptr) return 0;
     return cartera->cantidadObras;
@@ -65,14 +67,14 @@ Usuario* ArbolBST::buscar(int id) const {
     return nullptr;
 }
 
-Usuario* ArbolBST::buscarCorreoRec(NodoBST* nodo, const std::string& correo) {
+Usuario* ArbolBST::buscarCorreoRec(NodoBST* nodo, const string& correo) {
     if (!nodo) return nullptr;
     if (nodo->usuario->correo == correo) return nodo->usuario;
     if (Usuario* u = buscarCorreoRec(nodo->izquierdo, correo)) return u;
     return buscarCorreoRec(nodo->derecho, correo);
 }
 
-Usuario* ArbolBST::buscarPorCorreo(const std::string& correo) const {
+Usuario* ArbolBST::buscarPorCorreo(const string& correo) const {
     return buscarCorreoRec(raiz, correo);
 }
 
@@ -117,77 +119,77 @@ bool ArbolBST::eliminar(int id) {
 // ---------------------------------------------------------------------------
 
 namespace {
-void agregar(std::string& s, const Usuario* u) {
+void agregar(string& s, const Usuario* u) {
     if (!s.empty()) s += " -> ";
-    s += std::to_string(u->id) + " - " + u->nombre;
+    s += to_string(u->id) + " - " + u->nombre;
 }
 } // namespace
 
-void ArbolBST::preordenRec(NodoBST* n, std::string& s) {
+void ArbolBST::preordenRec(NodoBST* n, string& s) {
     if (!n) return;
     agregar(s, n->usuario);
     preordenRec(n->izquierdo, s);
     preordenRec(n->derecho, s);
 }
-void ArbolBST::inordenRec(NodoBST* n, std::string& s) {
+void ArbolBST::inordenRec(NodoBST* n, string& s) {
     if (!n) return;
     inordenRec(n->izquierdo, s);
     agregar(s, n->usuario);
     inordenRec(n->derecho, s);
 }
-void ArbolBST::postordenRec(NodoBST* n, std::string& s) {
+void ArbolBST::postordenRec(NodoBST* n, string& s) {
     if (!n) return;
     postordenRec(n->izquierdo, s);
     postordenRec(n->derecho, s);
     agregar(s, n->usuario);
 }
 
-std::string ArbolBST::preorden() const { std::string s; preordenRec(raiz, s); return s; }
-std::string ArbolBST::inorden() const { std::string s; inordenRec(raiz, s); return s; }
-std::string ArbolBST::postorden() const { std::string s; postordenRec(raiz, s); return s; }
+string ArbolBST::preorden() const { string s; preordenRec(raiz, s); return s; }
+string ArbolBST::inorden() const { string s; inordenRec(raiz, s); return s; }
+string ArbolBST::postorden() const { string s; postordenRec(raiz, s); return s; }
 
 // ---------------------------------------------------------------------------
 // Graphviz con semáforo
 // ---------------------------------------------------------------------------
 
-std::string ArbolBST::colorSemaforo(int obras) {
+string ArbolBST::colorSemaforo(int obras) {
     if (obras <= 2) return "#f9d71c"; // amarillo
     if (obras <= 5) return "#42a5f5"; // azul
     return "#4caf50";                 // verde
 }
 
-std::string ArbolBST::nombreSemaforo(int obras) {
+string ArbolBST::nombreSemaforo(int obras) {
     if (obras <= 2) return "Amarillo";
     if (obras <= 5) return "Azul";
     return "Verde";
 }
 
-void ArbolBST::dotRec(NodoBST* n, std::string& s) {
+void ArbolBST::dotRec(NodoBST* n, string& s) {
     if (!n) return;
     const Usuario* u = n->usuario;
-    std::string id = "U" + std::to_string(u->id);
+    string id = "U" + to_string(u->id);
     int obras = u->cantidadObras();
 
     // Etiqueta tipo tarjeta: datos arriba, puertos Izq | Der abajo
     s += "  " + id + " [label=<<table border=\"0\" cellborder=\"1\" cellspacing=\"0\" "
          "cellpadding=\"4\" bgcolor=\"" + colorSemaforo(obras) + "\">"
-         "<tr><td colspan=\"2\">ID: " + std::to_string(u->id) + "<br/>" +
+         "<tr><td colspan=\"2\">ID: " + to_string(u->id) + "<br/>" +
          Graphviz::escaparHtml(u->nombre) + " / Rol: Artista<br/>Obras: " +
-         std::to_string(obras) + " (" + nombreSemaforo(obras) + ")</td></tr>"
+         to_string(obras) + " (" + nombreSemaforo(obras) + ")</td></tr>"
          "<tr><td port=\"izq\">Izq</td><td port=\"der\">Der</td></tr></table>>];\n";
 
     if (n->izquierdo) {
-        s += "  " + id + ":izq -> U" + std::to_string(n->izquierdo->usuario->id) + ";\n";
+        s += "  " + id + ":izq -> U" + to_string(n->izquierdo->usuario->id) + ";\n";
         dotRec(n->izquierdo, s);
     }
     if (n->derecho) {
-        s += "  " + id + ":der -> U" + std::to_string(n->derecho->usuario->id) + ";\n";
+        s += "  " + id + ":der -> U" + to_string(n->derecho->usuario->id) + ";\n";
         dotRec(n->derecho, s);
     }
 }
 
-std::string ArbolBST::generarDot() const {
-    std::string s =
+string ArbolBST::generarDot() const {
+    string s =
         "digraph BST {\n"
         "  label=\"Arbol Binario de Busqueda (BST) de Usuarios - Semaforo de Actividad\";\n"
         "  labelloc=t; fontname=\"Helvetica\"; fontsize=16;\n"

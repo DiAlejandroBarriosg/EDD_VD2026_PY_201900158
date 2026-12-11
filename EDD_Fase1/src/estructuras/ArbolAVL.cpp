@@ -2,6 +2,8 @@
 #include "../modelos/Obra.h"
 #include "../utilidades/Graphviz.h"
 
+using namespace std;
+
 ArbolAVL::ArbolAVL() : raiz(nullptr), total(0) {}
 
 ArbolAVL::~ArbolAVL() { liberar(raiz); }
@@ -70,7 +72,7 @@ NodoAVL* ArbolAVL::balancear(NodoAVL* n) {
     return n;
 }
 
-NodoAVL* ArbolAVL::insertarRec(NodoAVL* n, int id, const std::string& titulo,
+NodoAVL* ArbolAVL::insertarRec(NodoAVL* n, int id, const string& titulo,
                                bool aprobada, bool& insertado) {
     if (!n) {
         insertado = true;
@@ -88,7 +90,7 @@ NodoAVL* ArbolAVL::insertarRec(NodoAVL* n, int id, const std::string& titulo,
     return balancear(n);
 }
 
-bool ArbolAVL::insertar(int idObra, const std::string& titulo, bool aprobada) {
+bool ArbolAVL::insertar(int idObra, const string& titulo, bool aprobada) {
     bool insertado = false;
     raiz = insertarRec(raiz, idObra, titulo, aprobada, insertado);
     if (insertado) total++;
@@ -113,44 +115,44 @@ NodoAVL* ArbolAVL::buscar(int idObra) const {
 // ---------------------------------------------------------------------------
 
 namespace {
-void agregar(std::string& s, const NodoAVL* n) {
+void agregar(string& s, const NodoAVL* n) {
     if (!s.empty()) s += " -> ";
     s += Obra::codigoObra(n->idObra) + " - " + n->titulo;
 }
 } // namespace
 
-void ArbolAVL::preordenRec(NodoAVL* n, std::string& s) {
+void ArbolAVL::preordenRec(NodoAVL* n, string& s) {
     if (!n) return;
     agregar(s, n);
     preordenRec(n->izquierdo, s);
     preordenRec(n->derecho, s);
 }
-void ArbolAVL::inordenRec(NodoAVL* n, std::string& s) {
+void ArbolAVL::inordenRec(NodoAVL* n, string& s) {
     if (!n) return;
     inordenRec(n->izquierdo, s);
     agregar(s, n);
     inordenRec(n->derecho, s);
 }
-void ArbolAVL::postordenRec(NodoAVL* n, std::string& s) {
+void ArbolAVL::postordenRec(NodoAVL* n, string& s) {
     if (!n) return;
     postordenRec(n->izquierdo, s);
     postordenRec(n->derecho, s);
     agregar(s, n);
 }
 
-std::string ArbolAVL::preorden() const { std::string s; preordenRec(raiz, s); return s; }
-std::string ArbolAVL::inorden() const { std::string s; inordenRec(raiz, s); return s; }
-std::string ArbolAVL::postorden() const { std::string s; postordenRec(raiz, s); return s; }
+string ArbolAVL::preorden() const { string s; preordenRec(raiz, s); return s; }
+string ArbolAVL::inorden() const { string s; inordenRec(raiz, s); return s; }
+string ArbolAVL::postorden() const { string s; postordenRec(raiz, s); return s; }
 
 // ---------------------------------------------------------------------------
 // Graphviz
 // ---------------------------------------------------------------------------
 
-void ArbolAVL::dotRec(NodoAVL* n, std::string& s) {
+void ArbolAVL::dotRec(NodoAVL* n, string& s) {
     if (!n) return;
-    std::string id = "N" + std::to_string(n->idObra);
-    std::string fondo = "#ffcdd2"; // rojo: rechazada
-    std::string estado = "Rechazado";
+    string id = "N" + to_string(n->idObra);
+    string fondo = "#ffcdd2"; // rojo: rechazada
+    string estado = "Rechazado";
     if (n->aprobada) {
         fondo = "#c8e6c9"; // verde: aprobada
         estado = "Aceptado";
@@ -160,21 +162,21 @@ void ArbolAVL::dotRec(NodoAVL* n, std::string& s) {
          "cellpadding=\"4\" bgcolor=\"" + fondo + "\">"
          "<tr><td colspan=\"2\">ID: " + Obra::codigoObra(n->idObra) + "<br/>Nombre: " +
          Graphviz::escaparHtml(n->titulo) + "<br/>Estado: " + estado +
-         "<br/>FE: " + std::to_string(factorEquilibrio(n)) + "</td></tr>"
+         "<br/>FE: " + to_string(factorEquilibrio(n)) + "</td></tr>"
          "<tr><td port=\"izq\">Izq</td><td port=\"der\">Der</td></tr></table>>];\n";
 
     if (n->izquierdo) {
-        s += "  " + id + ":izq -> N" + std::to_string(n->izquierdo->idObra) + ";\n";
+        s += "  " + id + ":izq -> N" + to_string(n->izquierdo->idObra) + ";\n";
         dotRec(n->izquierdo, s);
     }
     if (n->derecho) {
-        s += "  " + id + ":der -> N" + std::to_string(n->derecho->idObra) + ";\n";
+        s += "  " + id + ":der -> N" + to_string(n->derecho->idObra) + ";\n";
         dotRec(n->derecho, s);
     }
 }
 
-std::string ArbolAVL::generarDot() const {
-    std::string s =
+string ArbolAVL::generarDot() const {
+    string s =
         "digraph AVL {\n"
         "  label=\"Arbol AVL - Historial de Obras Evaluadas por Admin\\n"
         "(Guarda ID + Nombre + Estado)\";\n"

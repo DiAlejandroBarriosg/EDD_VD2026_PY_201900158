@@ -20,16 +20,14 @@ target_include_directories(pixelcanvas_core PUBLIC src)
 add_executable(pruebas_estructuras pruebas/main_pruebas.cpp)
 target_link_libraries(pruebas_estructuras PRIVATE pixelcanvas_core)
 
-# Aplicación: servidor local en C++ que sirve la interfaz web (carpeta web/).
-# cpp-httplib (src/web/libs/httplib.h, MIT) solo se usa para el HTTP; las
-# estructuras de datos siguen siendo propias.
-find_package(Threads REQUIRED)
+# Aplicación: servidor HTTP propio (sockets del sistema operativo, sin
+# bibliotecas externas) que sirve la interfaz web (carpeta web/).
 add_executable(PixelCanvasPro
     src/main.cpp
+    src/web/ServidorHttp.cpp
     src/web/ServidorWeb.cpp
 )
-target_link_libraries(PixelCanvasPro PRIVATE pixelcanvas_core Threads::Threads)
+target_link_libraries(PixelCanvasPro PRIVATE pixelcanvas_core)
 if(WIN32)
-    target_link_libraries(PixelCanvasPro PRIVATE ws2_32)
-    target_compile_definitions(PixelCanvasPro PRIVATE _WIN32_WINNT=0x0A00)
+    target_link_libraries(PixelCanvasPro PRIVATE ws2_32) # Sockets de Windows (parte del sistema)
 endif()

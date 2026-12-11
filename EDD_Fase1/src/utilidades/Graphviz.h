@@ -3,26 +3,28 @@
 
 #include <string>
 
+using namespace std;
+
 /** Funciones auxiliares para escribir archivos DOT y renderizarlos. */
 namespace Graphviz {
 
 /** Escapa texto para usarlo dentro de una etiqueta HTML-like de Graphviz. */
-std::string escaparHtml(const std::string& texto);
+string escaparHtml(const string& texto);
 
 /** Escribe el contenido DOT en la ruta indicada. Devuelve true si pudo. */
-bool guardarDot(const std::string& contenido, const std::string& rutaDot);
+bool guardarDot(const string& contenido, const string& rutaDot);
 
 /**
  * Ejecuta el comando de Graphviz (dot o neato) para generar una imagen.
  * motor: "dot" o "neato". formato: "png", "svg", "pdf".
  */
-bool renderizar(const std::string& rutaDot, const std::string& rutaSalida,
-                const std::string& motor = "dot",
-                const std::string& formato = "png");
+bool renderizar(const string& rutaDot, const string& rutaSalida,
+                const string& motor = "dot",
+                const string& formato = "png");
 
 /** Guarda el DOT y lo renderiza en un solo paso. */
-bool exportar(const std::string& contenido, const std::string& rutaBase,
-              const std::string& motor = "dot");
+bool exportar(const string& contenido, const string& rutaBase,
+              const string& motor = "dot");
 
 } // namespace Graphviz
 

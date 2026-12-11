@@ -3,10 +3,12 @@
 #include <cstdlib>
 #include <fstream>
 
+using namespace std;
+
 namespace Graphviz {
 
-std::string escaparHtml(const std::string& texto) {
-    std::string r;
+string escaparHtml(const string& texto) {
+    string r;
     for (char c : texto) {
         switch (c) {
             case '&': r += "&amp;"; break;
@@ -19,22 +21,22 @@ std::string escaparHtml(const std::string& texto) {
     return r;
 }
 
-bool guardarDot(const std::string& contenido, const std::string& rutaDot) {
-    std::ofstream archivo(rutaDot);
+bool guardarDot(const string& contenido, const string& rutaDot) {
+    ofstream archivo(rutaDot);
     if (!archivo) return false;
     archivo << contenido;
     return true;
 }
 
-bool renderizar(const std::string& rutaDot, const std::string& rutaSalida,
-                const std::string& motor, const std::string& formato) {
-    std::string comando = motor + " -T" + formato + " \"" + rutaDot +
+bool renderizar(const string& rutaDot, const string& rutaSalida,
+                const string& motor, const string& formato) {
+    string comando = motor + " -T" + formato + " \"" + rutaDot +
                           "\" -o \"" + rutaSalida + "\"";
-    return std::system(comando.c_str()) == 0;
+    return system(comando.c_str()) == 0;
 }
 
-bool exportar(const std::string& contenido, const std::string& rutaBase,
-              const std::string& motor) {
+bool exportar(const string& contenido, const string& rutaBase,
+              const string& motor) {
     if (!guardarDot(contenido, rutaBase + ".dot")) return false;
     return renderizar(rutaBase + ".dot", rutaBase + ".png", motor, "png");
 }

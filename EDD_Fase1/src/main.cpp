@@ -13,15 +13,17 @@
 #include "Sistema.h"
 #include "web/ServidorWeb.h"
 
+using namespace std;
+
 int main(int argc, char* argv[]) {
     int puerto = 8080;
-    if (argc > 1) puerto = std::atoi(argv[1]); // Puerto opcional: PixelCanvasPro 8081
-    std::filesystem::create_directories("reportes");
+    if (argc > 1) puerto = atoi(argv[1]); // Puerto opcional: PixelCanvasPro 8081
+    filesystem::create_directories("reportes");
 
     Sistema sistema; // Única instancia: vive mientras el programa esté abierto
     ServidorWeb servidor(sistema);
-    if (!servidor.iniciar("127.0.0.1", puerto, "web")) {
-        std::cerr << "No se pudo iniciar el servidor en el puerto " << puerto
+    if (!servidor.iniciar(puerto, "web")) {
+        cerr << "No se pudo iniciar el servidor en el puerto " << puerto
                   << " (¿ya está en uso? pruebe con otro: PixelCanvasPro 8081).\n";
         return 1;
     }

@@ -4,36 +4,38 @@
 #include <fstream>
 #include <sstream>
 
-const JsonValor* JsonValor::campo(const std::string& nombre) const {
+using namespace std;
+
+const JsonValor* JsonValor::campo(const string& nombre) const {
     for (const auto& c : campos)
         if (c.first == nombre) return &c.second;
     return nullptr;
 }
 
-int JsonValor::enteroDe(const std::string& nombre) const {
+int JsonValor::enteroDe(const string& nombre) const {
     const JsonValor* v = campo(nombre);
     if (!v || v->tipo != Tipo::Numero)
-        throw std::runtime_error("Falta el campo numerico \"" + nombre + "\"");
+        throw runtime_error("Falta el campo numerico \"" + nombre + "\"");
     return static_cast<int>(v->numero);
 }
 
-std::string JsonValor::cadenaDe(const std::string& nombre) const {
+string JsonValor::cadenaDe(const string& nombre) const {
     const JsonValor* v = campo(nombre);
-    if (!v) throw std::runtime_error("Falta el campo \"" + nombre + "\"");
+    if (!v) throw runtime_error("Falta el campo \"" + nombre + "\"");
     if (v->tipo == Tipo::Cadena) return v->cadena;
     if (v->tipo == Tipo::Numero) { // Se acepta "contrasena": 12345
-        std::ostringstream s;
+        ostringstream s;
         s << static_cast<long long>(v->numero);
         return s.str();
     }
-    throw std::runtime_error("El campo \"" + nombre + "\" debe ser texto");
+    throw runtime_error("El campo \"" + nombre + "\" debe ser texto");
 }
 
 namespace {
 
 class Parser {
 public:
-    explicit Parser(const std::string& t) : txt(t), i(0) {}
+    explicit Parser(const string& t) : txt(t), i(0) {}
 
     JsonValor documento() {
         JsonValor v = valor();
@@ -43,11 +45,11 @@ public:
     }
 
 private:
-    const std::string& txt;
+    const string& txt;
     size_t i;
 
-    [[noreturn]] void error(const std::string& msg) {
-        throw std::runtime_error("JSON invalido (posicion " + std::to_string(i) + "): " + msg);
+    [[noreturn]] void error(const string& msg) {
+        throw runtime_error("JSON invalido (posicion " + to_string(i) + "): " + msg);
     }
 
     void espacios() {
@@ -57,7 +59,7 @@ private:
 
     void esperar(char c) {
         espacios();
-        if (i >= txt.size() || txt[i] != c) error(std::string("se esperaba '") + c + "'");
+        if (i >= txt.size() || txt[i] != c) error(string("se esperaba '") + c + "'");
         i++;
     }
 
@@ -82,7 +84,7 @@ private:
         if (i < txt.size() && txt[i] == '}') { i++; return v; }
         while (true) {
             espacios();
-            std::string clave = cadena();
+            string clave = cadena();
             esperar(':');
             v.campos.emplace_back(clave, valor());
             espacios();
@@ -106,10 +108,10 @@ private:
         }
     }
 
-    std::string cadena() {
+    string cadena() {
         if (i >= txt.size() || txt[i] != '"') error("se esperaba una cadena");
         i++;
-        std::string r;
+        string r;
         while (i < txt.size() && txt[i] != '"') {
             char c = txt[i++];
             if (c == '\\' && i < txt.size()) {
@@ -138,7 +140,7 @@ private:
                                   txt[i] == 'e' || txt[i] == 'E' || txt[i] == '+' || txt[i] == '-'))
             i++;
         JsonValor v; v.tipo = JsonValor::Tipo::Numero;
-        v.numero = std::strtod(txt.substr(inicio, i - inicio).c_str(), nullptr);
+        v.numero = strtod(txt.substr(inicio, i - inicio).c_str(), nullptr);
         return v;
     }
 };
@@ -147,12 +149,12 @@ private:
 
 namespace Json {
 
-JsonValor parsear(const std::string& texto) { return Parser(texto).documento(); }
+JsonValor parsear(const string& texto) { return Parser(texto).documento(); }
 
-JsonValor leerArchivo(const std::string& ruta) {
-    std::ifstream archivo(ruta);
-    if (!archivo) throw std::runtime_error("No se pudo abrir " + ruta);
-    std::stringstream buffer;
+JsonValor leerArchivo(const string& ruta) {
+    ifstream archivo(ruta);
+    if (!archivo) throw runtime_error("No se pudo abrir " + ruta);
+    stringstream buffer;
     buffer << archivo.rdbuf();
     return parsear(buffer.str());
 }
