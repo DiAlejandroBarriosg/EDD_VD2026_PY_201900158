@@ -1,5 +1,5 @@
 // Los encabezados de sockets van primero: en Windows, winsock2.h define un tipo
-// "byte" que choca con std::byte si antes ya se escribió "using namespace std".
+// "byte" que choca con el "byte" de C++ si antes ya se escribió "using namespace std".
 #ifdef _WIN32
 #include <winsock2.h>
 #else

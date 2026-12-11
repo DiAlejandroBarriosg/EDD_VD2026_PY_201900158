@@ -7,8 +7,10 @@
 using namespace std;
 
 const JsonValor* JsonValor::campo(const string& nombre) const {
-    for (const auto& c : campos)
-        if (c.first == nombre) return &c.second;
+    // Búsqueda lineal entre los campos del objeto (nombre, valor)
+    for (size_t i = 0; i < campos.size(); i++) {
+        if (campos[i].first == nombre) return &campos[i].second;
+    }
     return nullptr;
 }
 

@@ -15,8 +15,8 @@ string escaparHtml(const string& texto);
 bool guardarDot(const string& contenido, const string& rutaDot);
 
 /**
- * Ejecuta el comando de Graphviz (dot o neato) para generar una imagen.
- * motor: "dot" o "neato". formato: "png", "svg", "pdf".
+ * Ejecuta el comando de Graphviz (dot) para generar una imagen.
+ * motor: "dot". formato: "png", "svg", "pdf".
  */
 bool renderizar(const string& rutaDot, const string& rutaSalida,
                 const string& motor = "dot",

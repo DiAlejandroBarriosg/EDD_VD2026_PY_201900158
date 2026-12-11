@@ -253,20 +253,21 @@ Archivos: `src/estructuras/MatrizDispersa.h/.cpp`.
 
 *F = filas con píxeles, C = columnas con píxeles, p = píxeles.*
 
-Reporte (`generarDot()`, motor `dot`): sigue el ejemplo de matriz dispersa del laboratorio.
-Dibuja la raíz M, los encabezados X/Y, las celdas coloreadas, las celdas vacías en blanco (como
-pide el enunciado) y las flechas de la lista ortogonal. Las flechas se generan recorriendo la
-propia matriz: lista de cabeceras, `acceso` de cada cabecera y los enlaces `derecha` (filas) y
-`abajo` (columnas), con `dir=both` porque son dobles.
+Reporte (`generarDot()`, motor `dot`): dibuja la cuadrícula completa de
+`0..maxFila × 0..maxColumna` con la raíz M, los encabezados X/Y, las celdas coloreadas y las
+celdas vacías en blanco, como pide el enunciado.
 
-- Cada fila queda al mismo nivel con `rank=same`.
-- Bordes invisibles con `weight=100` mantienen alineada cada columna.
-- Las flechas entre píxeles usan `constraint=false` para no desacomodar la cuadrícula.
+- Cada fila queda al mismo nivel con `rank=same`, como en el ejemplo del laboratorio.
+- Cada columna tiene su atributo `group` y bordes invisibles de arriba hacia abajo, para que
+  `dot` la mantenga recta y en orden.
+- `nodesep` y `ranksep` pequeños dejan las celdas casi pegadas, como una cuadrícula.
 
-Con lienzos chicos el reporte sale al instante. Con los de 160×160 (25 600 celdas y más de
-50 000 flechas) `dot` tarda alrededor de un minuto y medio y usa cerca de 1 GB de memoria.
+| Lienzo | Tiempo del reporte |
+|---|---|
+| Chico (corazón, 9×8) | menos de 0,1 s |
+| 160×160 (25 600 celdas) | unos 14 s (PNG y SVG) |
 
-![Reporte del lienzo con dot](img/matriz.png)
+![Reporte del lienzo (cuadrícula)](img/matriz.png)
 
 ## 8. Árbol AVL (bitácora)
 
@@ -367,7 +368,7 @@ demostrar el manejo de errores (se insertan 7 de 9 registros).
 |---|---|
 | `escaparHtml(texto)` | Escapa `&`, `<`, `>` y `"` para etiquetas HTML de Graphviz |
 | `guardarDot(contenido, ruta)` | Escribe el archivo `.dot` |
-| `renderizar(dot, salida, motor, formato)` | Ejecuta `dot` o `neato` con `system` |
+| `renderizar(dot, salida, motor, formato)` | Ejecuta `dot` con `system` |
 | `exportar(contenido, rutaBase, motor)` | Guarda el `.dot` y genera el `.png` en un paso |
 
 La ruta `GET /api/reportes/<tipo>` del servidor llama a `exportar` (genera `.dot` y `.png`) y
@@ -431,13 +432,16 @@ El servidor HTTP está hecho a mano, sin bibliotecas externas, en dos partes:
 - `index.html` contiene las tres vistas (acceso, administrador y artista) y los diálogos. Solo
   una vista se muestra a la vez, según el rol de la sesión guardada en `sessionStorage`.
 - `app.js` (JavaScript sin bibliotecas) llama a la API con `fetch`. Los archivos JSON se leen con
-  `FileReader` y se envían como cuerpo de la petición; las exportaciones se descargan como
+  `archivo.text()` y se envían como cuerpo de la petición; las exportaciones se descargan como
   archivo.
+- `app.js` está escrito de forma explícita, igual que el código C++: cada botón tiene una función
+  con nombre (`alImportarObra`, `alEliminarUsuario`, etc.) que se conecta en `conectarEventos()`,
+  y se usan ciclos `for` e `if/else` en lugar de funciones flecha, ternarios u otros atajos.
 - Los reportes SVG se muestran como imagen (`<img>` con un `Blob`), no como HTML, para que
   ningún texto escrito por un usuario se ejecute en la página.
 
 Se eligió una interfaz web servida por el mismo programa C++ para no depender de un framework de
-escritorio: basta con un compilador, CMake y un navegador. La versión anterior en Qt 6 quedó
+escritorio: basta con un compilador y un navegador. La versión anterior en Qt 6 quedó
 respaldada fuera de la carpeta de entrega.
 
 ## 13. Pruebas
@@ -524,7 +528,7 @@ Estas decisiones no están definidas en el enunciado.
 8. **Fila = Y, Columna = X**, con coordenadas desde 0. No se aceptan coordenadas negativas ni
    mayores o iguales a 300: el reporte dibuja también las celdas vacías, así que un píxel en
    (2000, 2000) serían 4 millones de nodos y congelaría la aplicación. Los archivos de prueba del
-   curso son de 160×160 y caben con holgura; su reporte tarda alrededor de un minuto y medio.
+   curso son de 160×160 y caben con holgura; su reporte tarda unos 14 segundos.
 9. **Celdas repetidas.** Si una celda aparece varias veces, gana la capa de mayor `id_capa`; dentro
    de la misma capa gana la última aparición en el archivo (`insertar` sobrescribe el color).
 10. **Exportar diseño** genera un JSON con una sola capa (`id_capa: 1`) con el resultado ya

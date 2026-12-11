@@ -187,13 +187,15 @@ string ListaDeListas::generarDot() const {
     fila << "}\n";
     dot << fila.str();
 
-    // Enlace circular: último <-> primero
-    if (totalArtistas > 1)
+    // Enlace circular: último <-> primero. Se usa xlabel (etiqueta externa)
+    // porque con label Graphviz muestra una advertencia al trazar esta flecha.
+    if (totalArtistas > 1) {
         dot << "  A" << cabeza->anterior->idArtista << " -> A" << cabeza->idArtista
-            << " [constraint=false, label=\" circular\", fontsize=9];\n";
-    else
+            << " [constraint=false, xlabel=\" circular\", fontsize=9];\n";
+    } else {
         dot << "  A" << cabeza->idArtista << " -> A" << cabeza->idArtista
-            << " [label=\" circular\", fontsize=9];\n";
+            << " [xlabel=\" circular\", fontsize=9];\n";
+    }
 
     dot << "}\n";
     return dot.str();

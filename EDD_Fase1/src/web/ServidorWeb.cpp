@@ -536,6 +536,7 @@ void ServidorWeb::rutaReporte(const Peticion& req, Respuesta& res, const string&
     bool admin = s->rol == Sistema::Rol::Administrador;
     string dot;
     string nombre;
+    string motor = "dot";
 
     if (tipo == "bst" && admin) {
         dot = sistema.usuarios().generarDot();
@@ -560,11 +561,11 @@ void ServidorWeb::rutaReporte(const Peticion& req, Respuesta& res, const string&
     }
 
     string base = "reportes/" + nombre;
-    bool generado = Graphviz::exportar(dot, base, "dot") &&
-                    Graphviz::renderizar(base + ".dot", base + ".svg", "dot", "svg");
+    bool generado = Graphviz::exportar(dot, base, motor) &&
+                    Graphviz::renderizar(base + ".dot", base + ".svg", motor, "svg");
     string svg;
     if (!generado || !leerArchivo(base + ".svg", svg)) {
-        responderError(res, "No se pudo ejecutar Graphviz ('dot'). Verifique que este instalado y en el PATH.", 500);
+        responderError(res, "No se pudo ejecutar Graphviz ('" + motor + "'). Verifique que este instalado y en el PATH.", 500);
         return;
     }
     res.tipoContenido = "image/svg+xml";

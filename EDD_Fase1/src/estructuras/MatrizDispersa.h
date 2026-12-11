@@ -73,10 +73,9 @@ public:
     const NodoCabecera* primeraFila() const { return filas; }
 
     /**
-     * Genera el DOT del reporte: encabezados X/Y, celdas coloreadas, celdas
-     * vacías en blanco (como pide el enunciado) y las flechas de la lista
-     * ortogonal (cabecera -> acceso -> derecha / abajo). Usar motor "dot",
-     * igual que el ejemplo de matriz dispersa del laboratorio.
+     * Genera el DOT del reporte. Dibuja la cuadrícula completa
+     * (0..maxFila x 0..maxColumna) con encabezados, celdas coloreadas y
+     * celdas vacías en blanco, como pide el enunciado. Usar motor "dot".
      */
     string generarDot(const string& titulo = "Lienzo") const;
 

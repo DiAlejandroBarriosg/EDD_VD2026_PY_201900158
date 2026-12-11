@@ -8,6 +8,7 @@ Se probaron contra el lector del código (`Sistema::cargarUsuariosJson` y `Siste
 | Archivo | Contenido | Resultado esperado |
 |---|---|---|
 | `usuarios_carga_masiva.json` | 20 usuarios válidos | 20 insertados en el BST, sin errores |
+| `usuarios_19.json` | Los primeros 19 usuarios del archivo anterior (cantidad pedida para carné par) | 19 insertados en el BST, sin errores |
 | `usuarios_con_errores.json` | 10 registros, 8 con error a propósito | 2 insertados (1001 y 1008), 8 errores reportados |
 
 Errores incluidos en `usuarios_con_errores.json`: ID duplicado (reg. 2), correo duplicado (3), correo sin `@` (4),
@@ -22,8 +23,8 @@ por ejemplo `jens.pablo@example.com` / `jen500`.
 | Archivo | Contenido | Resultado esperado |
 |---|---|---|
 | `ArchivoCapas_1.json` | Archivo de prueba del estudiante: corazón de 1 capa, 48 entradas; (2,2), (2,3) y (3,2) se repiten en `#FF9999` | 45 píxeles; las celdas repetidas quedan en `#FF9999` (gana la última) |
-| `ArchivoCapas_2.json` | Archivo de prueba del curso: 160×160, 1 capa, 16 290 píxeles, 5 colores | Carga sin errores; el reporte tarda alrededor de 1,5 minutos |
-| `ArchivoCapas_3.json` | Archivo de prueba del curso: 160×160, 1 capa, 25 600 píxeles (lienzo lleno), 48 colores | Carga sin errores; el reporte tarda alrededor de 1,5 minutos |
+| `ArchivoCapas_2.json` | Archivo de prueba del curso: 160×160, 1 capa, 16 290 píxeles, 5 colores | Carga sin errores; el reporte tarda unos 14 s |
+| `ArchivoCapas_3.json` | Archivo de prueba del curso: 160×160, 1 capa, 25 600 píxeles (lienzo lleno), 48 colores | Carga sin errores; el reporte tarda unos 14 s |
 | `lienzo_minimo.json` | Exactamente el ejemplo del enunciado: 1 capa, 1 píxel en (0,2) | Carga sin errores |
 | `lienzo_carita.json` | Carita 16x16 en 3 capas: relleno, borde, ojos y boca (180 + 40 + 20 píxeles) | Carga sin errores; el borde y los ojos tapan el relleno |
 | `lienzo_capas_superpuestas.json` | Capas en desorden (3, 1, 2) sobre la misma zona | (0,0) rojo, (1,1) verde, (2,2) azul |

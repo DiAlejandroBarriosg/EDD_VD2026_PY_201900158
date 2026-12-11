@@ -2,249 +2,450 @@
  * PixelCanvas Pro - interfaz web.
  * Toda la lógica y las estructuras están en el servidor C++; este archivo solo
  * dibuja la interfaz y llama a la API (/api/...).
+ *
+ * Estilo: funciones con nombre, ciclos for e if/else explícitos (sin funciones
+ * flecha, ternarios ni atajos), para que sea fácil de leer y modificar.
  */
 "use strict";
 
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => document.querySelectorAll(sel);
+// ---------------------------------------------------------------------------
+// Estado de la página
+// ---------------------------------------------------------------------------
 
-let sesion = JSON.parse(sessionStorage.getItem("sesion") || "null");
+let sesion = leerSesionGuardada(); // { token, rol, id, nombre } o null
+
+let usuarioSel = null;   // ID del usuario seleccionado (administrador)
+let obraSelAdmin = null; // ID de la obra seleccionada (administrador)
+let obraSel = null;      // Obra seleccionada en la galería (artista)
+
+let temporizadorAviso = null;
+let zoom = 1;
+let anchoNatural = 0;
+let resolverDialogo = null; // Función que entrega el resultado del diálogo
 
 // ---------------------------------------------------------------------------
 // Utilidades
 // ---------------------------------------------------------------------------
 
-/** Llama a la API. body: objeto (se envía como JSON) o texto (se envía tal cual). */
-async function api(metodo, ruta, body, comoTexto = false) {
+/** Devuelve el primer elemento que coincide con el selector CSS. */
+function elemento(selector) {
+  return document.querySelector(selector);
+}
+
+/** Devuelve todos los elementos que coinciden con el selector CSS. */
+function elementos(selector) {
+  return document.querySelectorAll(selector);
+}
+
+function leerSesionGuardada() {
+  const texto = sessionStorage.getItem("sesion");
+  if (texto === null) {
+    return null;
+  }
+  return JSON.parse(texto);
+}
+
+/**
+ * Llama a la API del servidor.
+ * cuerpo: objeto (se envía como JSON), texto (se envía tal cual) o undefined.
+ * comoTexto: true si la respuesta no es JSON (SVG o lienzo exportado).
+ */
+async function api(metodo, ruta, cuerpo, comoTexto) {
   const opciones = { method: metodo, headers: {} };
-  if (sesion) opciones.headers["X-Token"] = sesion.token;
-  if (body !== undefined) {
-    opciones.body = typeof body === "string" ? body : JSON.stringify(body);
+  if (sesion !== null) {
+    opciones.headers["X-Token"] = sesion.token;
+  }
+  if (cuerpo !== undefined) {
+    if (typeof cuerpo === "string") {
+      opciones.body = cuerpo;
+    } else {
+      opciones.body = JSON.stringify(cuerpo);
+    }
     opciones.headers["Content-Type"] = "application/json";
   }
-  const res = await fetch(ruta, opciones);
-  if (res.status === 401 && sesion) {
+
+  const respuesta = await fetch(ruta, opciones);
+
+  if (respuesta.status === 401 && sesion !== null) {
     cerrarSesionLocal();
     throw new Error("La sesión terminó. Inicie sesión de nuevo.");
   }
-  if (comoTexto && res.ok) return res.text();
-  const datos = await res.json().catch(() => ({ ok: false, error: "Respuesta inválida del servidor." }));
-  if (!res.ok || datos.ok === false) throw new Error(datos.error || "Error " + res.status);
+  if (comoTexto === true && respuesta.ok) {
+    return await respuesta.text();
+  }
+
+  let datos;
+  try {
+    datos = await respuesta.json();
+  } catch (error) {
+    datos = { ok: false, error: "Respuesta inválida del servidor." };
+  }
+  if (!respuesta.ok || datos.ok === false) {
+    let mensaje = "Error " + respuesta.status;
+    if (datos.error) {
+      mensaje = datos.error;
+    }
+    throw new Error(mensaje);
+  }
   return datos;
 }
 
-let temporizadorAviso;
-function aviso(texto, esError = false) {
-  const el = $("#aviso");
-  el.textContent = texto;
-  el.className = "aviso" + (esError ? " error" : "");
+/** Muestra un mensaje abajo de la pantalla. Los errores duran más. */
+function aviso(texto, esError) {
+  const caja = elemento("#aviso");
+  caja.textContent = texto;
+  let duracion = 3000;
+  if (esError === true) {
+    caja.className = "aviso error";
+    duracion = 6000;
+  } else {
+    caja.className = "aviso";
+  }
   clearTimeout(temporizadorAviso);
-  temporizadorAviso = setTimeout(() => el.classList.add("oculto"), esError ? 6000 : 3000);
+  temporizadorAviso = setTimeout(ocultarAviso, duracion);
 }
 
-/** Ejecuta una acción asíncrona y muestra el error si falla. */
-function seguro(fn) {
-  return (...args) => Promise.resolve(fn(...args)).catch((e) => aviso(e.message, true));
+function ocultarAviso() {
+  elemento("#aviso").classList.add("oculto");
 }
 
-function leerArchivo(input) {
-  return new Promise((resolve, reject) => {
-    const archivo = input.files[0];
-    input.value = ""; // permite volver a elegir el mismo archivo
-    if (!archivo) return reject(new Error("No se eligió archivo."));
-    const lector = new FileReader();
-    lector.onload = () => resolve({ nombre: archivo.name, texto: lector.result });
-    lector.onerror = () => reject(new Error("No se pudo leer el archivo."));
-    lector.readAsText(archivo);
-  });
+function mostrarError(error) {
+  aviso(error.message, true);
+}
+
+/** Lee el archivo elegido en un <input type="file">. Devuelve { nombre, texto }. */
+async function leerArchivo(input) {
+  const archivo = input.files[0];
+  input.value = ""; // Permite volver a elegir el mismo archivo
+  if (!archivo) {
+    throw new Error("No se eligió archivo.");
+  }
+  const texto = await archivo.text();
+  return { nombre: archivo.name, texto: texto };
 }
 
 function descargar(nombre, texto) {
   const url = URL.createObjectURL(new Blob([texto], { type: "application/json" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = nombre;
-  a.click();
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.click();
   URL.revokeObjectURL(url);
 }
 
-function celda(fila, texto, clase) {
+/** Cambia por "_" los caracteres que no sirven en un nombre de archivo. */
+function nombreDeArchivoSeguro(texto) {
+  let resultado = "";
+  for (let i = 0; i < texto.length; i++) {
+    const c = texto[i];
+    const esLetra = (c >= "a" && c <= "z") || (c >= "A" && c <= "Z");
+    const esDigito = c >= "0" && c <= "9";
+    if (esLetra || esDigito || c === "-" || c === "_" || c === " ") {
+      resultado += c;
+    } else {
+      resultado += "_";
+    }
+  }
+  return resultado;
+}
+
+/** Quita la extensión .json del nombre de un archivo, si la tiene. */
+function quitarExtensionJson(nombre) {
+  if (nombre.toLowerCase().endsWith(".json")) {
+    return nombre.substring(0, nombre.length - 5);
+  }
+  return nombre;
+}
+
+function agregarCelda(fila, texto, clase) {
   const td = fila.insertCell();
   td.textContent = texto;
-  if (clase) td.className = clase;
+  if (clase) {
+    td.className = clase;
+  }
   return td;
 }
 
-/** Llena una tabla seleccionable. Devuelve la fila marcada (o null). */
-function llenarTabla(tabla, elementos, columnas, idSeleccionado, alSeleccionar, textoVacio) {
+// ---------------------------------------------------------------------------
+// Tablas seleccionables
+// ---------------------------------------------------------------------------
+
+/**
+ * Llena una tabla.
+ * - llenarFila(tr, elemento): agrega las celdas de cada fila.
+ * - idSeleccionado: ID del elemento que debe quedar marcado.
+ * - alSeleccionar(elemento): se llama al hacer clic en una fila.
+ */
+function llenarTabla(tabla, lista, llenarFila, idSeleccionado, alSeleccionar, textoVacio) {
   const cuerpo = tabla.tBodies[0];
   cuerpo.innerHTML = "";
-  if (elementos.length === 0) {
+
+  if (lista.length === 0) {
     const td = cuerpo.insertRow().insertCell();
     td.colSpan = tabla.tHead.rows[0].cells.length;
     td.className = "vacio";
     td.textContent = textoVacio;
-    return null;
+    return;
   }
-  let marcada = null;
-  for (const el of elementos) {
+
+  // La tabla guarda sus datos para que el clic sepa qué elemento se eligió
+  tabla.listaElementos = lista;
+  tabla.alSeleccionar = alSeleccionar;
+
+  for (let i = 0; i < lista.length; i++) {
     const tr = cuerpo.insertRow();
-    columnas(tr, el);
-    tr.addEventListener("click", () => {
-      cuerpo.querySelectorAll("tr").forEach((r) => r.classList.remove("seleccionada"));
+    tr.dataset.indice = i;
+    llenarFila(tr, lista[i]);
+    tr.addEventListener("click", alHacerClicEnFila);
+    if (lista[i].id === idSeleccionado) {
       tr.classList.add("seleccionada");
-      alSeleccionar(el);
-    });
-    if (el.id === idSeleccionado) { tr.classList.add("seleccionada"); marcada = tr; }
-  }
-  return marcada;
-}
-
-/** Diálogo con campos de texto. Devuelve un objeto con los valores o null. */
-function pedirDatos(titulo, campos) {
-  return new Promise((resolve) => {
-    const dialogo = $("#dialogo-form");
-    $("#dialogo-titulo").textContent = titulo;
-    $("#dialogo-mensaje").textContent = "";
-    const contenedor = $("#dialogo-campos");
-    contenedor.innerHTML = "";
-    for (const c of campos) {
-      const label = document.createElement("label");
-      label.textContent = c.etiqueta;
-      const input = document.createElement("input");
-      input.name = c.nombre;
-      input.type = c.tipo || "text";
-      input.value = c.valor || "";
-      if (c.placeholder) input.placeholder = c.placeholder;
-      if (c.requerido) input.required = true;
-      label.appendChild(input);
-      contenedor.appendChild(label);
     }
-    dialogo.onclose = () => {
-      if (dialogo.returnValue !== "aceptar") return resolve(null);
-      const datos = {};
-      contenedor.querySelectorAll("input").forEach((i) => (datos[i.name] = i.value.trim()));
-      resolve(datos);
-    };
-    dialogo.returnValue = "";
-    dialogo.showModal();
-    contenedor.querySelector("input")?.focus();
-  });
+  }
 }
 
-// Pestañas genéricas: el botón indica qué panel mostrar
-function activarPestanas(contenedor, alCambiar) {
-  const botones = contenedor.querySelectorAll(":scope > .pestanas > .pestana, :scope .pestanas > .pestana");
-  botones.forEach((b) =>
-    b.addEventListener("click", () => {
-      botones.forEach((x) => {
-        x.classList.toggle("activa", x === b);
-        document.getElementById(x.dataset.panel).classList.toggle("activo", x === b);
-      });
-      if (alCambiar) alCambiar(b.dataset.panel);
-    })
-  );
+function alHacerClicEnFila(evento) {
+  const fila = evento.currentTarget;
+  const cuerpo = fila.parentElement;
+  const tabla = cuerpo.parentElement;
+
+  const filas = cuerpo.querySelectorAll("tr");
+  for (let i = 0; i < filas.length; i++) {
+    filas[i].classList.remove("seleccionada");
+  }
+  fila.classList.add("seleccionada");
+
+  const indice = Number(fila.dataset.indice);
+  tabla.alSeleccionar(tabla.listaElementos[indice]);
+}
+
+/** Devuelve true si algún elemento de la lista tiene ese ID. */
+function existeId(lista, id) {
+  for (let i = 0; i < lista.length; i++) {
+    if (lista[i].id === id) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Diálogo con campos de texto
+// ---------------------------------------------------------------------------
+
+/**
+ * Abre el diálogo con los campos indicados y espera a que se cierre.
+ * Devuelve un objeto { nombreCampo: valor } o null si se canceló.
+ */
+function pedirDatos(titulo, campos) {
+  const dialogo = elemento("#dialogo-form");
+  elemento("#dialogo-titulo").textContent = titulo;
+  elemento("#dialogo-mensaje").textContent = "";
+  const contenedor = elemento("#dialogo-campos");
+  contenedor.innerHTML = "";
+
+  for (let i = 0; i < campos.length; i++) {
+    const campo = campos[i];
+    const etiqueta = document.createElement("label");
+    etiqueta.textContent = campo.etiqueta;
+    const input = document.createElement("input");
+    input.name = campo.nombre;
+    input.type = "text";
+    if (campo.tipo) input.type = campo.tipo;
+    input.value = "";
+    if (campo.valor) input.value = campo.valor;
+    if (campo.placeholder) input.placeholder = campo.placeholder;
+    if (campo.requerido) input.required = true;
+    etiqueta.appendChild(input);
+    contenedor.appendChild(etiqueta);
+  }
+
+  dialogo.onclose = alCerrarDialogo;
+  dialogo.returnValue = "";
+  dialogo.showModal();
+  const primerCampo = contenedor.querySelector("input");
+  if (primerCampo !== null) {
+    primerCampo.focus();
+  }
+  // La promesa se resuelve en alCerrarDialogo
+  return new Promise(guardarResolverDialogo);
+}
+
+function guardarResolverDialogo(resolver) {
+  resolverDialogo = resolver;
+}
+
+function alCerrarDialogo() {
+  const dialogo = elemento("#dialogo-form");
+  if (dialogo.returnValue !== "aceptar") {
+    resolverDialogo(null);
+    return;
+  }
+  const datos = {};
+  const inputs = elemento("#dialogo-campos").querySelectorAll("input");
+  for (let i = 0; i < inputs.length; i++) {
+    datos[inputs[i].name] = inputs[i].value.trim();
+  }
+  resolverDialogo(datos);
+}
+
+// ---------------------------------------------------------------------------
+// Pestañas: cada botón indica qué panel mostrar (data-panel)
+// ---------------------------------------------------------------------------
+
+function activarPestanas(contenedor) {
+  const botones = contenedor.querySelectorAll(".pestanas > .pestana");
+  for (let i = 0; i < botones.length; i++) {
+    botones[i].addEventListener("click", alHacerClicEnPestana);
+  }
+}
+
+function alHacerClicEnPestana(evento) {
+  const elegido = evento.currentTarget;
+  const botones = elegido.parentElement.querySelectorAll(".pestana");
+  for (let i = 0; i < botones.length; i++) {
+    const esElegido = botones[i] === elegido;
+    botones[i].classList.toggle("activa", esElegido);
+    document.getElementById(botones[i].dataset.panel).classList.toggle("activo", esElegido);
+  }
+  // En el panel del administrador, cada cambio de pestaña refresca los datos
+  if (sesion !== null && sesion.rol === "admin") {
+    refrescarAdmin();
+  }
 }
 
 // ---------------------------------------------------------------------------
 // Visor de reportes Graphviz
 // ---------------------------------------------------------------------------
 
-let zoom = 1;
-let anchoNatural = 0;
-
-function nombreArchivoReporte(tipo, params) {
+function nombreArchivoReporte(tipo, idObra) {
   if (tipo === "lista") return "lista_de_listas";
   if (tipo === "cartera") return "cartera_" + sesion.id;
-  if (tipo === "matriz") return "matriz_" + params.obra;
+  if (tipo === "matriz") return "matriz_" + idObra;
   return tipo;
 }
 
-const TITULOS_REPORTE = {
-  bst: "Árbol Binario de Búsqueda (usuarios)",
-  avl: "Árbol AVL (bitácora)",
-  lista: "Lista de Listas",
-  cartera: "Cartera de obras",
-  matriz: "Matriz Dispersa (lienzo)",
-};
+function tituloReporte(tipo) {
+  if (tipo === "bst") return "Árbol Binario de Búsqueda (usuarios)";
+  if (tipo === "avl") return "Árbol AVL (bitácora)";
+  if (tipo === "lista") return "Lista de Listas";
+  if (tipo === "cartera") return "Cartera de obras";
+  if (tipo === "matriz") return "Matriz Dispersa (lienzo)";
+  return tipo;
+}
 
-async function mostrarReporte(tipo, params = {}) {
-  const consulta = new URLSearchParams(params).toString();
-  const svg = await api("GET", "/api/reportes/" + tipo + (consulta ? "?" + consulta : ""), undefined, true);
-  const img = $("#visor-imagen");
-  if (img.src) URL.revokeObjectURL(img.src);
-  img.onload = () => {
-    anchoNatural = img.naturalWidth;
-    // Los reportes anchos se abren ajustados al ancho del visor
-    const disponible = $(".visor-cuerpo").clientWidth - 24;
-    zoom = anchoNatural > disponible ? disponible / anchoNatural : 1;
-    img.style.width = anchoNatural * zoom + "px";
-  };
+/** Pide el reporte al servidor y lo muestra en el visor. idObra solo se usa para "matriz". */
+async function mostrarReporte(tipo, idObra) {
+  let ruta = "/api/reportes/" + tipo;
+  if (tipo === "matriz") {
+    ruta += "?obra=" + idObra;
+  }
+  const svg = await api("GET", ruta, undefined, true);
+
+  const imagen = elemento("#visor-imagen");
+  if (imagen.src) {
+    URL.revokeObjectURL(imagen.src);
+  }
+  imagen.onload = ajustarImagenAlVisor;
   // Se muestra como imagen (no como HTML) para que ningún texto del SVG se ejecute
-  img.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-  const archivo = nombreArchivoReporte(tipo, params);
-  $("#visor-png").href = "/reportes/" + archivo + ".png?t=" + Date.now();
-  $("#visor-png").download = archivo + ".png";
-  $("#visor-titulo").textContent = TITULOS_REPORTE[tipo] + "  ·  reportes/" + archivo + ".png";
-  $("#visor").showModal();
+  imagen.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+
+  const archivo = nombreArchivoReporte(tipo, idObra);
+  elemento("#visor-png").href = "/reportes/" + archivo + ".png?t=" + Date.now();
+  elemento("#visor-png").download = archivo + ".png";
+  elemento("#visor-titulo").textContent = tituloReporte(tipo) + "  ·  reportes/" + archivo + ".png";
+  elemento("#visor").showModal();
+}
+
+/** Los reportes anchos se abren ajustados al ancho del visor. */
+function ajustarImagenAlVisor() {
+  const imagen = elemento("#visor-imagen");
+  anchoNatural = imagen.naturalWidth;
+  const disponible = elemento(".visor-cuerpo").clientWidth - 24;
+  if (anchoNatural > disponible) {
+    zoom = disponible / anchoNatural;
+  } else {
+    zoom = 1;
+  }
+  imagen.style.width = anchoNatural * zoom + "px";
 }
 
 function aplicarZoom(factor) {
-  zoom = Math.min(6, Math.max(0.1, zoom * factor));
-  $("#visor-imagen").style.width = anchoNatural * zoom + "px";
+  zoom = zoom * factor;
+  if (zoom > 6) zoom = 6;
+  if (zoom < 0.1) zoom = 0.1;
+  elemento("#visor-imagen").style.width = anchoNatural * zoom + "px";
 }
 
-$("#visor-cerrar").addEventListener("click", () => $("#visor").close());
-$("#visor-acercar").addEventListener("click", () => aplicarZoom(1.25));
-$("#visor-alejar").addEventListener("click", () => aplicarZoom(0.8));
+function alCerrarVisor() {
+  elemento("#visor").close();
+}
 
-// Botones "Generar Grafico" sin parámetros
-$$("button.grafico").forEach((b) =>
-  b.addEventListener("click", seguro(() => mostrarReporte(b.dataset.reporte)))
-);
+function alAcercar() {
+  aplicarZoom(1.25);
+}
 
-// ---------------------------------------------------------------------------
-// Acceso: login y registro
-// ---------------------------------------------------------------------------
+function alAlejar() {
+  aplicarZoom(0.8);
+}
 
-activarPestanas($("#vista-acceso"));
-
-$("#panel-login").addEventListener("submit", seguro(async (e) => {
-  e.preventDefault();
-  const f = e.target;
-  const msj = $("#mensaje-login");
+/** Botones "Generar Grafico" sin parámetros: el tipo va en data-reporte. */
+async function alGenerarGrafico(evento) {
   try {
-    const r = await api("POST", "/api/login", { correo: f.correo.value.trim(), contrasena: f.contrasena.value });
+    await mostrarReporte(evento.currentTarget.dataset.reporte, 0);
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Acceso: login, registro y cierre de sesión
+// ---------------------------------------------------------------------------
+
+async function alIniciarSesion(evento) {
+  evento.preventDefault();
+  const formulario = evento.target;
+  const mensaje = elemento("#mensaje-login");
+  try {
+    const r = await api("POST", "/api/login", {
+      correo: formulario.correo.value.trim(),
+      contrasena: formulario.contrasena.value,
+    });
     sesion = { token: r.token, rol: r.rol, id: r.id, nombre: r.nombre };
     sessionStorage.setItem("sesion", JSON.stringify(sesion));
-    f.contrasena.value = "";
-    msj.textContent = "";
+    formulario.contrasena.value = "";
+    mensaje.textContent = "";
     mostrarVista();
-  } catch (err) {
-    msj.textContent = err.message;
+  } catch (error) {
+    mensaje.textContent = error.message;
   }
-}));
+}
 
-$("#panel-registro").addEventListener("submit", seguro(async (e) => {
-  e.preventDefault();
-  const f = e.target;
-  const msj = $("#mensaje-registro");
+async function alRegistrarse(evento) {
+  evento.preventDefault();
+  const formulario = evento.target;
+  const mensaje = elemento("#mensaje-registro");
+
+  let id = 0; // 0 = el sistema asigna el siguiente ID libre
+  if (formulario.idUsuario.value !== "") {
+    id = Number(formulario.idUsuario.value);
+  }
+
   try {
     await api("POST", "/api/registro", {
-      id: f.idUsuario.value ? Number(f.idUsuario.value) : 0,
-      nombre: f.nombre.value.trim(),
-      correo: f.correo.value.trim(),
-      contrasena: f.contrasena.value,
+      id: id,
+      nombre: formulario.nombre.value.trim(),
+      correo: formulario.correo.value.trim(),
+      contrasena: formulario.contrasena.value,
     });
-    msj.className = "mensaje ok";
-    msj.textContent = "Registro exitoso. Ya puede iniciar sesión.";
-    $("#panel-login").correo.value = f.correo.value.trim();
-    f.reset();
-  } catch (err) {
-    msj.className = "mensaje";
-    msj.textContent = err.message;
+    mensaje.className = "mensaje ok";
+    mensaje.textContent = "Registro exitoso. Ya puede iniciar sesión.";
+    elemento("#panel-login").correo.value = formulario.correo.value.trim();
+    formulario.reset();
+  } catch (error) {
+    mensaje.className = "mensaje";
+    mensaje.textContent = error.message;
   }
-}));
+}
 
 function cerrarSesionLocal() {
   sesion = null;
@@ -252,22 +453,32 @@ function cerrarSesionLocal() {
   mostrarVista();
 }
 
-$$("button.salir").forEach((b) =>
-  b.addEventListener("click", async () => {
-    await api("POST", "/api/logout").catch(() => {});
-    cerrarSesionLocal();
-  })
-);
+async function alCerrarSesion() {
+  try {
+    await api("POST", "/api/logout");
+  } catch (error) {
+    // Si el servidor ya no tenía la sesión, igual se cierra en la página
+  }
+  cerrarSesionLocal();
+}
 
+/** Muestra la vista que corresponde: acceso, administrador o artista. */
 function mostrarVista() {
-  $("#vista-acceso").classList.toggle("oculto", !!sesion);
-  $("#vista-admin").classList.toggle("oculto", sesion?.rol !== "admin");
-  $("#vista-artista").classList.toggle("oculto", sesion?.rol !== "artista");
-  if (sesion?.rol === "admin") refrescarAdmin();
-  if (sesion?.rol === "artista") {
-    $("#nombre-artista").textContent = sesion.nombre;
+  let rol = "";
+  if (sesion !== null) {
+    rol = sesion.rol;
+  }
+  elemento("#vista-acceso").classList.toggle("oculto", sesion !== null);
+  elemento("#vista-admin").classList.toggle("oculto", rol !== "admin");
+  elemento("#vista-artista").classList.toggle("oculto", rol !== "artista");
+
+  if (rol === "admin") {
+    refrescarAdmin();
+  }
+  if (rol === "artista") {
+    elemento("#nombre-artista").textContent = sesion.nombre;
     obraSel = null;
-    seguro(cargarGaleria)();
+    cargarGaleriaSeguro();
   }
 }
 
@@ -275,159 +486,373 @@ function mostrarVista() {
 // Administrador
 // ---------------------------------------------------------------------------
 
-let usuarioSel = null;
-let obraSelAdmin = null;
-
-activarPestanas($("#vista-admin"), () => refrescarAdmin());
-
 function refrescarAdmin() {
-  seguro(cargarUsuarios)();
-  seguro(cargarObrasAdmin)();
-  seguro(cargarRecorridos)();
+  cargarUsuariosSeguro();
+  cargarObrasAdminSeguro();
+  cargarRecorridosSeguro();
+}
+
+// --- Usuarios (BST) ---
+
+function llenarFilaUsuario(tr, usuario) {
+  agregarCelda(tr, usuario.id);
+  agregarCelda(tr, usuario.nombre);
+  agregarCelda(tr, usuario.correo);
+  agregarCelda(tr, usuario.obras);
+  const semaforo = document.createElement("span");
+  semaforo.className = "semaforo";
+  semaforo.style.background = usuario.color;
+  semaforo.textContent = usuario.semaforo;
+  tr.insertCell().appendChild(semaforo);
+}
+
+function seleccionarUsuario(usuario) {
+  usuarioSel = usuario.id;
 }
 
 async function cargarUsuarios() {
-  const { usuarios } = await api("GET", "/api/usuarios");
-  if (!usuarios.some((u) => u.id === usuarioSel)) usuarioSel = null;
-  llenarTabla($("#tabla-usuarios"), usuarios, (tr, u) => {
-    celda(tr, u.id);
-    celda(tr, u.nombre);
-    celda(tr, u.correo);
-    celda(tr, u.obras);
-    const s = document.createElement("span");
-    s.className = "semaforo";
-    s.style.background = u.color;
-    s.textContent = u.semaforo;
-    tr.insertCell().appendChild(s);
-  }, usuarioSel, (u) => (usuarioSel = u.id), "No hay usuarios. Registre uno o haga una carga masiva.");
+  const respuesta = await api("GET", "/api/usuarios");
+  const usuarios = respuesta.usuarios;
+  if (!existeId(usuarios, usuarioSel)) {
+    usuarioSel = null;
+  }
+  llenarTabla(elemento("#tabla-usuarios"), usuarios, llenarFilaUsuario, usuarioSel, seleccionarUsuario,
+    "No hay usuarios. Registre uno o haga una carga masiva.");
 }
 
-$("#form-buscar").addEventListener("submit", seguro(async (e) => {
-  e.preventDefault();
-  const id = Number(e.target.idUsuario.value);
-  const { usuario } = await api("GET", "/api/usuarios/" + id);
-  usuarioSel = usuario.id;
-  await cargarUsuarios();
-  $("#tabla-usuarios tr.seleccionada")?.scrollIntoView({ block: "center" });
-  aviso("Encontrado: " + usuario.nombre + " (" + usuario.correo + ")");
-}));
+async function cargarUsuariosSeguro() {
+  try {
+    await cargarUsuarios();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
 
-$("#btn-registrar-usuario").addEventListener("click", seguro(async () => {
-  const d = await pedirDatos("Registrar usuario", [
-    { nombre: "id", etiqueta: "ID (opcional)", tipo: "number", placeholder: "Automático" },
-    { nombre: "nombre", etiqueta: "Nombre", requerido: true },
-    { nombre: "correo", etiqueta: "Correo", tipo: "email", requerido: true },
-    { nombre: "contrasena", etiqueta: "Contraseña", requerido: true },
-  ]);
-  if (!d) return;
-  await api("POST", "/api/registro", { ...d, id: d.id ? Number(d.id) : 0 });
-  aviso("Usuario registrado.");
-  await cargarUsuarios();
-}));
+async function alBuscarUsuario(evento) {
+  evento.preventDefault();
+  try {
+    const id = Number(evento.target.idUsuario.value);
+    const respuesta = await api("GET", "/api/usuarios/" + id);
+    const usuario = respuesta.usuario;
+    usuarioSel = usuario.id;
+    await cargarUsuarios();
+    const fila = elemento("#tabla-usuarios tr.seleccionada");
+    if (fila !== null) {
+      fila.scrollIntoView({ block: "center" });
+    }
+    aviso("Encontrado: " + usuario.nombre + " (" + usuario.correo + ")");
+  } catch (error) {
+    mostrarError(error);
+  }
+}
 
-$("#archivo-usuarios").addEventListener("change", seguro(async (e) => {
-  const { texto } = await leerArchivo(e.target);
-  const r = await api("POST", "/api/usuarios/carga", texto);
-  aviso("Usuarios insertados: " + r.insertados + (r.errores ? "\n\nNo insertados:\n" + r.errores : ""), !!r.errores && r.insertados === 0);
-  await cargarUsuarios();
-}));
+async function alRegistrarUsuario() {
+  try {
+    const datos = await pedirDatos("Registrar usuario", [
+      { nombre: "id", etiqueta: "ID (opcional)", tipo: "number", placeholder: "Automático" },
+      { nombre: "nombre", etiqueta: "Nombre", requerido: true },
+      { nombre: "correo", etiqueta: "Correo", tipo: "email", requerido: true },
+      { nombre: "contrasena", etiqueta: "Contraseña", requerido: true },
+    ]);
+    if (datos === null) {
+      return; // Se canceló
+    }
+    let id = 0;
+    if (datos.id !== "") {
+      id = Number(datos.id);
+    }
+    await api("POST", "/api/registro", {
+      id: id,
+      nombre: datos.nombre,
+      correo: datos.correo,
+      contrasena: datos.contrasena,
+    });
+    aviso("Usuario registrado.");
+    await cargarUsuarios();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
 
-$("#btn-eliminar-usuario").addEventListener("click", seguro(async () => {
-  if (usuarioSel === null) return aviso("Seleccione un usuario de la tabla.", true);
-  if (!confirm("¿Eliminar al usuario " + usuarioSel + " y todas sus obras?")) return;
-  await api("DELETE", "/api/usuarios/" + usuarioSel);
-  aviso("Usuario eliminado.");
-  usuarioSel = null;
-  refrescarAdmin();
-}));
+async function alCargarUsuarios(evento) {
+  try {
+    const archivo = await leerArchivo(evento.target);
+    const r = await api("POST", "/api/usuarios/carga", archivo.texto);
+    let texto = "Usuarios insertados: " + r.insertados;
+    if (r.errores !== "") {
+      texto += "\n\nNo insertados:\n" + r.errores;
+    }
+    // Se muestra como error solo si no se insertó ninguno
+    aviso(texto, r.errores !== "" && r.insertados === 0);
+    await cargarUsuarios();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+async function alEliminarUsuario() {
+  try {
+    if (usuarioSel === null) {
+      aviso("Seleccione un usuario de la tabla.", true);
+      return;
+    }
+    if (!confirm("¿Eliminar al usuario " + usuarioSel + " y todas sus obras?")) {
+      return;
+    }
+    await api("DELETE", "/api/usuarios/" + usuarioSel);
+    aviso("Usuario eliminado.");
+    usuarioSel = null;
+    refrescarAdmin();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+// --- Obras de todos los artistas (Lista de Listas) ---
+
+function llenarFilaObraAdmin(tr, obra) {
+  agregarCelda(tr, obra.codigo);
+  agregarCelda(tr, obra.titulo);
+  agregarCelda(tr, obra.artista);
+  agregarCelda(tr, obra.estado, "estado-" + obra.estado);
+  agregarCelda(tr, obra.pixeles);
+}
+
+function seleccionarObraAdmin(obra) {
+  obraSelAdmin = obra.id;
+}
 
 async function cargarObrasAdmin() {
-  const { obras } = await api("GET", "/api/obras");
-  if (!obras.some((o) => o.id === obraSelAdmin)) obraSelAdmin = null;
-  llenarTabla($("#tabla-obras-admin"), obras, (tr, o) => {
-    celda(tr, o.codigo);
-    celda(tr, o.titulo);
-    celda(tr, o.artista);
-    celda(tr, o.estado, "estado-" + o.estado);
-    celda(tr, o.pixeles);
-  }, obraSelAdmin, (o) => (obraSelAdmin = o.id), "Todavía no hay obras.");
+  const respuesta = await api("GET", "/api/obras");
+  const obras = respuesta.obras;
+  if (!existeId(obras, obraSelAdmin)) {
+    obraSelAdmin = null;
+  }
+  llenarTabla(elemento("#tabla-obras-admin"), obras, llenarFilaObraAdmin, obraSelAdmin, seleccionarObraAdmin,
+    "Todavía no hay obras.");
 }
+
+async function cargarObrasAdminSeguro() {
+  try {
+    await cargarObrasAdmin();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+// --- Evaluación (AVL) ---
 
 async function evaluar(aprobar) {
-  if (obraSelAdmin === null) return aviso("Seleccione una obra de la tabla.", true);
-  await api("POST", "/api/obras/" + obraSelAdmin + "/evaluar", { aprobar });
-  aviso(aprobar ? "Obra aceptada y registrada en la bitácora." : "Obra rechazada y registrada en la bitácora.");
-  await cargarObrasAdmin();
+  try {
+    if (obraSelAdmin === null) {
+      aviso("Seleccione una obra de la tabla.", true);
+      return;
+    }
+    await api("POST", "/api/obras/" + obraSelAdmin + "/evaluar", { aprobar: aprobar });
+    if (aprobar) {
+      aviso("Obra aceptada y registrada en la bitácora.");
+    } else {
+      aviso("Obra rechazada y registrada en la bitácora.");
+    }
+    await cargarObrasAdmin();
+  } catch (error) {
+    mostrarError(error);
+  }
 }
-$("#btn-aceptar").addEventListener("click", seguro(() => evaluar(true)));
-$("#btn-rechazar").addEventListener("click", seguro(() => evaluar(false)));
-$("#btn-ver-lienzo-admin").addEventListener("click", seguro(() => {
-  if (obraSelAdmin === null) return aviso("Seleccione una obra de la tabla.", true);
-  return mostrarReporte("matriz", { obra: obraSelAdmin });
-}));
+
+function alAceptarObra() {
+  evaluar(true);
+}
+
+function alRechazarObra() {
+  evaluar(false);
+}
+
+async function alVerLienzoAdmin() {
+  try {
+    if (obraSelAdmin === null) {
+      aviso("Seleccione una obra de la tabla.", true);
+      return;
+    }
+    await mostrarReporte("matriz", obraSelAdmin);
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+// --- Recorridos ---
+
+function textoOVacio(texto) {
+  if (texto === "") {
+    return "(vacío)";
+  }
+  return texto;
+}
 
 async function cargarRecorridos() {
-  const r = await api("GET", "/api/recorridos?arbol=" + $("#select-arbol").value);
-  $("#rec-preorden").textContent = r.preorden || "(vacío)";
-  $("#rec-inorden").textContent = r.inorden || "(vacío)";
-  $("#rec-postorden").textContent = r.postorden || "(vacío)";
+  const r = await api("GET", "/api/recorridos?arbol=" + elemento("#select-arbol").value);
+  elemento("#rec-preorden").textContent = textoOVacio(r.preorden);
+  elemento("#rec-inorden").textContent = textoOVacio(r.inorden);
+  elemento("#rec-postorden").textContent = textoOVacio(r.postorden);
 }
-$("#select-arbol").addEventListener("change", seguro(cargarRecorridos));
+
+async function cargarRecorridosSeguro() {
+  try {
+    await cargarRecorridos();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Artista: galería
 // ---------------------------------------------------------------------------
 
-let obraSel = null; // obra seleccionada en la tabla
+function llenarFilaObraArtista(tr, obra) {
+  agregarCelda(tr, obra.codigo);
+  agregarCelda(tr, obra.titulo);
+  agregarCelda(tr, obra.estado, "estado-" + obra.estado);
+  agregarCelda(tr, obra.pixeles);
+}
+
+function seleccionarObra(obra) {
+  obraSel = obra;
+}
 
 async function cargarGaleria() {
-  const { obras, yo } = await api("GET", "/api/obras");
-  $("#resumen-artista").textContent = "Obras: " + yo.obras + " · Semáforo: " + yo.semaforo;
-  if (obraSel && !obras.some((o) => o.id === obraSel.id)) obraSel = null;
-  llenarTabla($("#tabla-obras-artista"), obras, (tr, o) => {
-    celda(tr, o.codigo);
-    celda(tr, o.titulo);
-    celda(tr, o.estado, "estado-" + o.estado);
-    celda(tr, o.pixeles);
-  }, obraSel?.id, (o) => (obraSel = o), "Aún no tiene obras. Importe un lienzo JSON.");
+  const respuesta = await api("GET", "/api/obras");
+  const obras = respuesta.obras;
+  const yo = respuesta.yo;
+  elemento("#resumen-artista").textContent = "Obras: " + yo.obras + " · Semáforo: " + yo.semaforo;
+
+  let idSeleccionado = null;
+  if (obraSel !== null) {
+    if (existeId(obras, obraSel.id)) {
+      idSeleccionado = obraSel.id;
+    } else {
+      obraSel = null; // La obra ya no existe
+    }
+  }
+  llenarTabla(elemento("#tabla-obras-artista"), obras, llenarFilaObraArtista, idSeleccionado, seleccionarObra,
+    "Aún no tiene obras. Importe un lienzo JSON.");
 }
 
-function exigirObra() {
-  if (!obraSel) aviso("Seleccione una obra de la tabla.", true);
-  return obraSel;
+async function cargarGaleriaSeguro() {
+  try {
+    await cargarGaleria();
+  } catch (error) {
+    mostrarError(error);
+  }
 }
 
-// Importar un lienzo JSON crea una obra nueva en la cartera del artista
-$("#archivo-obra").addEventListener("change", seguro(async (e) => {
-  const { nombre, texto } = await leerArchivo(e.target);
-  const d = await pedirDatos("Importar obra", [
-    { nombre: "titulo", etiqueta: "Título", valor: nombre.replace(/\.json$/i, ""), requerido: true },
-  ]);
-  if (!d) return;
-  const { obra } = await api("POST", "/api/obras", { titulo: d.titulo, lienzo: texto });
-  aviso("Obra importada con " + obra.pixeles + " píxeles.");
-  obraSel = obra;
-  await cargarGaleria();
-}));
+/** Devuelve true si hay una obra seleccionada; si no, muestra un aviso. */
+function hayObraSeleccionada() {
+  if (obraSel === null) {
+    aviso("Seleccione una obra de la tabla.", true);
+    return false;
+  }
+  return true;
+}
 
-$("#btn-exportar").addEventListener("click", seguro(async () => {
-  if (!exigirObra()) return;
-  const texto = await api("GET", "/api/obras/" + obraSel.id + "/exportar", undefined, true);
-  descargar(obraSel.titulo.replace(/[^\w\- ]+/g, "_") + ".json", texto);
-}));
+/** Importar un lienzo JSON crea una obra nueva en la cartera del artista. */
+async function alImportarObra(evento) {
+  try {
+    const archivo = await leerArchivo(evento.target);
+    const datos = await pedirDatos("Importar obra", [
+      { nombre: "titulo", etiqueta: "Título", valor: quitarExtensionJson(archivo.nombre), requerido: true },
+    ]);
+    if (datos === null) {
+      return; // Se canceló
+    }
+    const respuesta = await api("POST", "/api/obras", { titulo: datos.titulo, lienzo: archivo.texto });
+    aviso("Obra importada con " + respuesta.obra.pixeles + " píxeles.");
+    obraSel = respuesta.obra;
+    await cargarGaleria();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
 
-$("#btn-eliminar-obra").addEventListener("click", seguro(async () => {
-  if (!exigirObra()) return;
-  if (!confirm("¿Eliminar la obra " + obraSel.titulo + "?")) return;
-  await api("DELETE", "/api/obras/" + obraSel.id);
-  obraSel = null;
-  await cargarGaleria();
-}));
+async function alExportarObra() {
+  try {
+    if (!hayObraSeleccionada()) {
+      return;
+    }
+    const texto = await api("GET", "/api/obras/" + obraSel.id + "/exportar", undefined, true);
+    descargar(nombreDeArchivoSeguro(obraSel.titulo) + ".json", texto);
+  } catch (error) {
+    mostrarError(error);
+  }
+}
 
-$("#btn-grafico-lienzo").addEventListener("click", seguro(() => {
-  if (!exigirObra()) return;
-  return mostrarReporte("matriz", { obra: obraSel.id });
-}));
+async function alEliminarObra() {
+  try {
+    if (!hayObraSeleccionada()) {
+      return;
+    }
+    if (!confirm("¿Eliminar la obra " + obraSel.titulo + "?")) {
+      return;
+    }
+    await api("DELETE", "/api/obras/" + obraSel.id);
+    obraSel = null;
+    await cargarGaleria();
+  } catch (error) {
+    mostrarError(error);
+  }
+}
+
+async function alVerLienzoArtista() {
+  try {
+    if (!hayObraSeleccionada()) {
+      return;
+    }
+    await mostrarReporte("matriz", obraSel.id);
+  } catch (error) {
+    mostrarError(error);
+  }
+}
 
 // ---------------------------------------------------------------------------
+// Conexión de los botones con sus funciones
+// ---------------------------------------------------------------------------
+
+function conectarEventos() {
+  activarPestanas(elemento("#vista-acceso"));
+  activarPestanas(elemento("#vista-admin"));
+
+  elemento("#panel-login").addEventListener("submit", alIniciarSesion);
+  elemento("#panel-registro").addEventListener("submit", alRegistrarse);
+
+  const botonesSalir = elementos("button.salir");
+  for (let i = 0; i < botonesSalir.length; i++) {
+    botonesSalir[i].addEventListener("click", alCerrarSesion);
+  }
+
+  const botonesGrafico = elementos("button.grafico");
+  for (let i = 0; i < botonesGrafico.length; i++) {
+    botonesGrafico[i].addEventListener("click", alGenerarGrafico);
+  }
+
+  elemento("#visor-cerrar").addEventListener("click", alCerrarVisor);
+  elemento("#visor-acercar").addEventListener("click", alAcercar);
+  elemento("#visor-alejar").addEventListener("click", alAlejar);
+
+  // Administrador
+  elemento("#form-buscar").addEventListener("submit", alBuscarUsuario);
+  elemento("#btn-registrar-usuario").addEventListener("click", alRegistrarUsuario);
+  elemento("#archivo-usuarios").addEventListener("change", alCargarUsuarios);
+  elemento("#btn-eliminar-usuario").addEventListener("click", alEliminarUsuario);
+  elemento("#btn-aceptar").addEventListener("click", alAceptarObra);
+  elemento("#btn-rechazar").addEventListener("click", alRechazarObra);
+  elemento("#btn-ver-lienzo-admin").addEventListener("click", alVerLienzoAdmin);
+  elemento("#select-arbol").addEventListener("change", cargarRecorridosSeguro);
+
+  // Artista
+  elemento("#archivo-obra").addEventListener("change", alImportarObra);
+  elemento("#btn-exportar").addEventListener("click", alExportarObra);
+  elemento("#btn-eliminar-obra").addEventListener("click", alEliminarObra);
+  elemento("#btn-grafico-lienzo").addEventListener("click", alVerLienzoArtista);
+}
+
+conectarEventos();
 mostrarVista();
