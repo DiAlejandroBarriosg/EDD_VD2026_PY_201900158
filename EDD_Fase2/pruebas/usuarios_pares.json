@@ -1,0 +1,116 @@
+[
+    {
+        "id": 5,
+        "nombre": "Andrea Lopez",
+        "correo": "andrea.lopez@example.com",
+        "contrasena": "and5"
+    },
+    {
+        "id": 10,
+        "nombre": "Bruno Castillo",
+        "correo": "bruno.castillo@example.com",
+        "contrasena": "bru10"
+    },
+    {
+        "id": 98,
+        "nombre": "Carla Mendez",
+        "correo": "carla.mendez@example.com",
+        "contrasena": "car98"
+    },
+    {
+        "id": 1,
+        "nombre": "Daniel Ortiz",
+        "correo": "daniel.ortiz@example.com",
+        "contrasena": "dan1"
+    },
+    {
+        "id": 56,
+        "nombre": "Elena Ruiz",
+        "correo": "elena.ruiz@example.com",
+        "contrasena": "ele56"
+    },
+    {
+        "id": 20,
+        "nombre": "Fernando Vasquez",
+        "correo": "fernando.vasquez@example.com",
+        "contrasena": "fer20"
+    },
+    {
+        "id": 67,
+        "nombre": "Gabriela Soto",
+        "correo": "gabriela.soto@example.com",
+        "contrasena": "gab67"
+    },
+    {
+        "id": 69,
+        "nombre": "Hector Morales",
+        "correo": "hector.morales@example.com",
+        "contrasena": "hec69"
+    },
+    {
+        "id": 54,
+        "nombre": "Irene Fuentes",
+        "correo": "irene.fuentes@example.com",
+        "contrasena": "ire54"
+    },
+    {
+        "id": 19,
+        "nombre": "Javier Rojas",
+        "correo": "javier.rojas@example.com",
+        "contrasena": "jav19"
+    },
+    {
+        "id": 27,
+        "nombre": "Karla Herrera",
+        "correo": "karla.herrera@example.com",
+        "contrasena": "kar27"
+    },
+    {
+        "id": 33,
+        "nombre": "Luis Paredes",
+        "correo": "luis.paredes@example.com",
+        "contrasena": "lui33"
+    },
+    {
+        "id": 250,
+        "nombre": "Monica Aguilar",
+        "correo": "monica.aguilar@example.com",
+        "contrasena": "mon250"
+    },
+    {
+        "id": 9,
+        "nombre": "Nicolas Cruz",
+        "correo": "nicolas.cruz@example.com",
+        "contrasena": "nic9"
+    },
+    {
+        "id": 7,
+        "nombre": "Olga Reyes",
+        "correo": "olga.reyes@example.com",
+        "contrasena": "olg7"
+    },
+    {
+        "id": 664,
+        "nombre": "Pablo Navarro",
+        "correo": "pablo.navarro@example.com",
+        "contrasena": "pab664"
+    },
+    {
+        "id": 77,
+        "nombre": "Rosa Delgado",
+        "correo": "rosa.delgado@example.com",
+        "contrasena": "ros77"
+    },
+    {
+        "id": 320,
+        "nombre": "Sergio Pineda",
+        "correo": "sergio.pineda@example.com",
+        "contrasena": "ser320"
+    },
+    {
+        "id": 190,
+        "nombre": "Teresa Molina",
+        "correo": "teresa.molina@example.com",
+        "contrasena": "ter190"
+    }
+]

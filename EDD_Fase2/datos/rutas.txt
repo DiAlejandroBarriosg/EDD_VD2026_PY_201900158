@@ -1,0 +1,20 @@
+Guatemala, Sololá, 125
+Guatemala, Petén, 500
+Sololá, Petén, 300
+Escuintla, Guatemala, 60
+Escuintla, Petén, 420
+Guatemala, Escuintla, 60
+Guatemala, Sacatepéquez, 45
+Sacatepéquez, Guatemala, 45
+Sacatepéquez, Chimaltenango, 20
+Chimaltenango, Sololá, 85
+Sololá, Quetzaltenango, 90
+Quetzaltenango, Sololá, 90
+Quetzaltenango, San Marcos, 50
+Guatemala, El Progreso, 75
+El Progreso, Alta Verapaz, 140
+Alta Verapaz, Petén, 230
+Petén, Alta Verapaz, 230
+Alta Verapaz, El Progreso, 140
+El Progreso, Guatemala, 75
+Huehuetenango, Quetzaltenango, 95

@@ -1,0 +1,8 @@
+Izabal, Zacapa, 90
+Zacapa, Chiquimula, -30
+Zacapa, Chiquimula
+Zacapa, Zacapa, 10
+Zacapa, Chiquimula, treinta
+Zacapa, Chiquimula, 0
+
+Zacapa, Chiquimula, 30.5

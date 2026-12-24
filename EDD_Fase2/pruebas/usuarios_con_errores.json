@@ -1,0 +1,61 @@
+[
+    {
+        "id": 1001,
+        "nombre": "Registro Valido",
+        "correo": "valido@example.com",
+        "contrasena": "ok1001"
+    },
+    {
+        "id": 1001,
+        "nombre": "ID Duplicado",
+        "correo": "otro@example.com",
+        "contrasena": "x1"
+    },
+    {
+        "id": 1002,
+        "nombre": "Correo Duplicado",
+        "correo": "valido@example.com",
+        "contrasena": "x2"
+    },
+    {
+        "id": 1003,
+        "nombre": "Correo Sin Arroba",
+        "correo": "sin-arroba.com",
+        "contrasena": "x3"
+    },
+    {
+        "id": 1004,
+        "nombre": "Correo Sin Dominio",
+        "correo": "usuario@dominio",
+        "contrasena": "x4"
+    },
+    {
+        "id": 1005,
+        "nombre": "Sin Contrasena",
+        "correo": "sincontra@example.com"
+    },
+    {
+        "id": 1006,
+        "nombre": "",
+        "correo": "vacio@example.com",
+        "contrasena": "x6"
+    },
+    {
+        "id": "1007",
+        "nombre": "ID Como Texto",
+        "correo": "idtexto@example.com",
+        "contrasena": "x7"
+    },
+    {
+        "id": 1008,
+        "nombre": "Contrasena Numerica",
+        "correo": "numerica@example.com",
+        "contrasena": 12345
+    },
+    {
+        "id": 1009,
+        "nombre": "Correo Admin",
+        "correo": "pixeladmin@pixelart.org",
+        "contrasena": "x9"
+    }
+]

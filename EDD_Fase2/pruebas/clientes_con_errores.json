@@ -1,0 +1,8 @@
+[
+  { "dpi": "1111111110101", "nombre": "Cliente Valido", "password": "ok1" },
+  { "dpi": "1111111110101", "nombre": "DPI Repetido", "password": "x" },
+  { "dpi": "12345ABC", "nombre": "DPI con letras", "password": "x" },
+  { "dpi": "2222222220101", "nombre": "Sin contrasena" },
+  { "dpi": "3333333330101", "nombre": "", "password": "x" },
+  { "dpi": 4444444440101, "nombre": "DPI como numero", "password": "ok2" }
+]
